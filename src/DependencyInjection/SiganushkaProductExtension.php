@@ -36,7 +36,8 @@ class SiganushkaProductExtension extends Extension implements PrependExtensionIn
 
     public function prepend(ContainerBuilder $container): void
     {
-        $configs = $container->getExtensionConfig($this->getAlias());
+        /** @var array<array<string, mixed>> $configs */
+        $configs = array_filter($container->getExtensionConfig($this->getAlias()), \is_array(...));
         $config = array_merge(...$configs);
 
         $resolveTargetEntities = [];

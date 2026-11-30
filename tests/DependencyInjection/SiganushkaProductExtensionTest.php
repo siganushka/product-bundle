@@ -52,7 +52,10 @@ class SiganushkaProductExtensionTest extends TestCase
         $doctrineConfigs = $container->getExtensionConfig('doctrine');
         static::assertCount(1, $doctrineConfigs);
 
-        $orm = $doctrineConfigs[0]['orm'] ?? null;
+        $doctrineConfig = $doctrineConfigs[0] ?? null;
+        static::assertIsArray($doctrineConfig);
+
+        $orm = $doctrineConfig['orm'] ?? null;
         static::assertIsArray($orm);
         static::assertSame([
             AbstractProduct::class => TestProduct::class,
@@ -64,7 +67,10 @@ class SiganushkaProductExtensionTest extends TestCase
         $mediaConfigs = $container->getExtensionConfig('siganushka_media');
         static::assertCount(1, $mediaConfigs);
 
-        $rules = $mediaConfigs[0]['rules'] ?? null;
+        $mediaConfig = $mediaConfigs[0] ?? null;
+        static::assertIsArray($mediaConfig);
+
+        $rules = $mediaConfig['rules'] ?? null;
         static::assertIsArray($rules);
 
         $rule = $rules['product_img'] ?? null;
@@ -90,7 +96,10 @@ class SiganushkaProductExtensionTest extends TestCase
         $doctrineConfigs = $container->getExtensionConfig('doctrine');
         static::assertCount(1, $doctrineConfigs);
 
-        $orm = $doctrineConfigs[0]['orm'] ?? null;
+        $doctrineConfig = $doctrineConfigs[0] ?? null;
+        static::assertIsArray($doctrineConfig);
+
+        $orm = $doctrineConfig['orm'] ?? null;
         static::assertIsArray($orm);
         static::assertSame([
             AbstractProduct::class => TestProduct::class,
