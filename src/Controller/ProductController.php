@@ -13,11 +13,10 @@ use Siganushka\GenericBundle\Controller\Crud\PutItemTrait;
 use Siganushka\ProductBundle\Dto\ProductQueryDto;
 use Siganushka\ProductBundle\Form\ProductType;
 use Siganushka\ProductBundle\Repository\ProductRepository;
-use Symfony\Bundle\FrameworkBundle\Controller\AbstractController;
 use Symfony\Component\Routing\Attribute\Route;
 
 #[Route('/products')]
-class ProductController extends AbstractController
+class ProductController
 {
     use GetCollectionTrait;
     use PostCollectionTrait;
