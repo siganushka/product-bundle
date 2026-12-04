@@ -47,6 +47,7 @@ class SiganushkaProductExtensionTest extends TestCase
             static::assertTrue($definition->isAutowired());
             static::assertFalse($definition->isAutoconfigured());
             static::assertTrue($definition->hasTag('controller.service_arguments'));
+            static::assertTrue($definition->hasTag('container.service_subscriber'));
         }
     }
 

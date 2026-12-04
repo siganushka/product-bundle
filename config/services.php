@@ -30,11 +30,14 @@ return static function (ContainerConfigurator $container): void {
     // Controllers are registered without autoconfiguration so their #[Route]
     // attributes do not add the "routing.controller" tag. This keeps them out
     // of the "routing.controllers" loader: routes remain opt-in via routes.php.
+    // The two tags below replace what autoconfiguration would add for a
+    // controller (action arguments + the AbstractController service subscriber).
     foreach ([ProductController::class, ProductOptionController::class] as $controller) {
         $services->set($controller)
             ->autowire()
             ->autoconfigure(false)
             ->tag('controller.service_arguments')
+            ->tag('container.service_subscriber')
         ;
     }
 };

@@ -8,10 +8,11 @@ use Siganushka\GenericBundle\Controller\Crud\GetItemTrait;
 use Siganushka\GenericBundle\Controller\Crud\PutItemTrait;
 use Siganushka\ProductBundle\Form\ProductOptionType;
 use Siganushka\ProductBundle\Repository\ProductOptionRepository;
+use Symfony\Bundle\FrameworkBundle\Controller\AbstractController;
 use Symfony\Component\Routing\Attribute\Route;
 
 #[Route('/product-options')]
-class ProductOptionController
+class ProductOptionController extends AbstractController
 {
     use GetItemTrait;
     use PutItemTrait;
