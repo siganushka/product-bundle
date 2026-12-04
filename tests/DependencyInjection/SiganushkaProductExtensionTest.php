@@ -6,6 +6,8 @@ namespace Siganushka\ProductBundle\Tests\DependencyInjection;
 
 use Doctrine\ORM\Events;
 use PHPUnit\Framework\TestCase;
+use Siganushka\ProductBundle\Controller\ProductController;
+use Siganushka\ProductBundle\Controller\ProductOptionController;
 use Siganushka\ProductBundle\DependencyInjection\SiganushkaProductExtension;
 use Siganushka\ProductBundle\Doctrine\ProductPriceUpdateListener;
 use Siganushka\ProductBundle\Entity\AbstractProduct;
@@ -39,6 +41,13 @@ class SiganushkaProductExtensionTest extends TestCase
 
         $listener = $container->getDefinition(ProductPriceUpdateListener::class);
         static::assertSame([['event' => Events::onFlush]], $listener->getTag('doctrine.event_listener'));
+
+        foreach ([ProductController::class, ProductOptionController::class] as $controller) {
+            $definition = $container->getDefinition($controller);
+            static::assertTrue($definition->isAutowired());
+            static::assertFalse($definition->isAutoconfigured());
+            static::assertTrue($definition->hasTag('controller.service_arguments'));
+        }
     }
 
     public function testPrepend(): void
