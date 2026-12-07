@@ -9,9 +9,6 @@ use PHPUnit\Framework\TestCase;
 use Siganushka\ProductBundle\Controller\ProductController;
 use Siganushka\ProductBundle\Controller\ProductOptionController;
 use Symfony\Component\Config\FileLocator;
-use Symfony\Component\Config\Loader\LoaderResolver;
-use Symfony\Component\Routing\Loader\AttributeClassLoader;
-use Symfony\Component\Routing\Loader\AttributeDirectoryLoader;
 use Symfony\Component\Routing\Loader\PhpFileLoader;
 use Symfony\Component\Routing\Route;
 use Symfony\Component\Routing\RouteCollection;
@@ -22,13 +19,7 @@ class RoutesTest extends TestCase
 
     protected function setUp(): void
     {
-        $locator = new FileLocator(__DIR__.'/../config/');
-
-        new LoaderResolver([
-            $loader = new PhpFileLoader($locator),
-            new AttributeDirectoryLoader($locator, self::createLoader()),
-        ]);
-
+        $loader = new PhpFileLoader(new FileLocator(__DIR__.'/../config/'));
         $this->routes = $loader->load('routes.php');
     }
 
@@ -50,27 +41,17 @@ class RoutesTest extends TestCase
         static::assertSame($methods, $route->getMethods());
     }
 
-    private static function createLoader(): AttributeClassLoader
-    {
-        // Symfony < 8.2 provides the controller loader from FrameworkBundle,
-        // >= 8.2 from the Routing component (the former is deprecated).
-        /** @var class-string<AttributeClassLoader> $class */
-        $class = class_exists('Symfony\Component\Routing\Loader\AttributeRouteControllerLoader')
-            ? 'Symfony\Component\Routing\Loader\AttributeRouteControllerLoader'
-            : 'Symfony\Bundle\FrameworkBundle\Routing\AttributeRouteControllerLoader';
-
-        return new $class();
-    }
-
     public static function routesProvider(): iterable
     {
-        yield ['siganushka_product_product_getcollection', '/products', ['GET'], [ProductController::class, 'getCollection']];
-        yield ['siganushka_product_product_postcollection', '/products', ['POST'], [ProductController::class, 'postCollection']];
-        yield ['siganushka_product_product_getitem', '/products/{id}', ['GET'], [ProductController::class, 'getItem']];
-        yield ['siganushka_product_product_putitem', '/products/{id}', ['PUT', 'PATCH'], [ProductController::class, 'putItem']];
-        yield ['siganushka_product_product_deleteitem', '/products/{id}', ['DELETE'], [ProductController::class, 'deleteItem']];
+        yield ['siganushka_product_getcollection', '/products', ['GET'], [ProductController::class, 'getCollection']];
+        yield ['siganushka_product_postcollection', '/products', ['POST'], [ProductController::class, 'postCollection']];
+        yield ['siganushka_product_getitem', '/products/{id}', ['GET'], [ProductController::class, 'getItem']];
+        yield ['siganushka_product_putitem', '/products/{id}', ['PUT', 'PATCH'], [ProductController::class, 'putItem']];
+        yield ['siganushka_product_deleteitem', '/products/{id}', ['DELETE'], [ProductController::class, 'deleteItem']];
+        yield ['siganushka_product_getvariants', '/products/{id}/variants', ['GET'], [ProductController::class, 'getVariants']];
+        yield ['siganushka_product_putvariants', '/products/{id}/variants', ['PUT', 'PATCH'], [ProductController::class, 'putVariants']];
 
-        yield ['siganushka_product_productoption_getitem', '/product-options/{id}', ['GET'], [ProductOptionController::class, 'getItem']];
-        yield ['siganushka_product_productoption_putitem', '/product-options/{id}', ['PUT', 'PATCH'], [ProductOptionController::class, 'putItem']];
+        yield ['siganushka_productoption_getitem', '/product-options/{id}', ['GET'], [ProductOptionController::class, 'getItem']];
+        yield ['siganushka_productoption_putitem', '/product-options/{id}', ['PUT', 'PATCH'], [ProductOptionController::class, 'putItem']];
     }
 }

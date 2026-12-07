@@ -4,24 +4,35 @@ declare(strict_types=1);
 
 namespace Siganushka\ProductBundle\Controller;
 
-use Siganushka\GenericBundle\Controller\Crud\GetItemTrait;
-use Siganushka\GenericBundle\Controller\Crud\PutItemTrait;
+use Doctrine\ORM\EntityManagerInterface;
+use Siganushka\ProductBundle\Entity\AbstractProductOption;
 use Siganushka\ProductBundle\Form\ProductOptionType;
-use Siganushka\ProductBundle\Repository\ProductOptionRepository;
 use Symfony\Bundle\FrameworkBundle\Controller\AbstractController;
-use Symfony\Component\Routing\Attribute\Route;
+use Symfony\Component\HttpFoundation\Request;
+use Symfony\Component\HttpFoundation\Response;
 
-#[Route('/product-options')]
 class ProductOptionController extends AbstractController
 {
-    use GetItemTrait;
-    use PutItemTrait;
-
-    public function __construct(ProductOptionRepository $repository)
+    public function getItem(AbstractProductOption $entity): Response
     {
-        $this->configureCrud(
-            entityName: $repository->getClassName(),
-            entityForm: ProductOptionType::class,
-        );
+        return $this->json($entity, context: [
+            'groups' => ['product_option.item'],
+        ]);
+    }
+
+    public function putItem(Request $request, EntityManagerInterface $entityManager, AbstractProductOption $entity): Response
+    {
+        $form = $this->createForm(ProductOptionType::class, $entity);
+        $form->submit($request->getPayload()->all(), !$request->isMethod('PATCH'));
+
+        if (!$form->isValid()) {
+            return $this->json($form, Response::HTTP_UNPROCESSABLE_ENTITY);
+        }
+
+        $entityManager->flush();
+
+        return $this->json($entity, context: [
+            'groups' => ['product_option.item'],
+        ]);
     }
 }
