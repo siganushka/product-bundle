@@ -10,8 +10,8 @@ use Siganushka\ProductBundle\Controller\ProductController;
 use Siganushka\ProductBundle\Controller\ProductOptionController;
 use Symfony\Component\Config\FileLocator;
 use Symfony\Component\Config\Loader\LoaderResolver;
+use Symfony\Component\Routing\Loader\AttributeClassLoader;
 use Symfony\Component\Routing\Loader\AttributeDirectoryLoader;
-use Symfony\Component\Routing\Loader\AttributeRouteControllerLoader;
 use Symfony\Component\Routing\Loader\PhpFileLoader;
 use Symfony\Component\Routing\Route;
 use Symfony\Component\Routing\RouteCollection;
@@ -26,7 +26,7 @@ class RoutesTest extends TestCase
 
         new LoaderResolver([
             $loader = new PhpFileLoader($locator),
-            new AttributeDirectoryLoader($locator, new AttributeRouteControllerLoader()),
+            new AttributeDirectoryLoader($locator, self::createLoader()),
         ]);
 
         $this->routes = $loader->load('routes.php');
@@ -48,6 +48,18 @@ class RoutesTest extends TestCase
 
         static::assertSame($path, $route->getPath());
         static::assertSame($methods, $route->getMethods());
+    }
+
+    private static function createLoader(): AttributeClassLoader
+    {
+        // Symfony < 8.2 provides the controller loader from FrameworkBundle,
+        // >= 8.2 from the Routing component (the former is deprecated).
+        /** @var class-string<AttributeClassLoader> $class */
+        $class = class_exists('Symfony\Component\Routing\Loader\AttributeRouteControllerLoader')
+            ? 'Symfony\Component\Routing\Loader\AttributeRouteControllerLoader'
+            : 'Symfony\Bundle\FrameworkBundle\Routing\AttributeRouteControllerLoader';
+
+        return new $class();
     }
 
     public static function routesProvider(): iterable
