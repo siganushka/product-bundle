@@ -263,6 +263,113 @@ class ProductTypeTest extends TypeTestCase
         static::assertFalse($form->isValid());
     }
 
+    public function testBuildFormTwiceDoesNotDuplicateVariants(): void
+    {
+        $product = $this->createProductWithColorOption();
+
+        $this->factory->create(ProductType::class, $product);
+        $this->factory->create(ProductType::class, $product);
+
+        static::assertCount(2, $product->getVariants());
+    }
+
+    public function testPartialSubmitKeepsVariants(): void
+    {
+        $product = $this->createProductWithColorOption();
+        $product->setImg((new TestMedia())->setHash('media-hash'));
+
+        $form = $this->factory->create(ProductType::class, $product);
+
+        $variants = $product->getVariants()->toArray();
+        $variants[0]->setPrice(100)->setStock(10)->setEnabled(true);
+        $variants[1]->setPrice(200)->setStock(20)->setEnabled(true);
+
+        // 模拟 PATCH：clearMissing=false，只提交 name
+        $form->submit(['name' => 'Updated'], false);
+
+        static::assertTrue($form->isValid());
+        static::assertSame('Updated', $product->getName());
+        static::assertCount(2, $product->getVariants());
+        static::assertSame([100, 200], array_map(
+            static fn (TestProductVariant $variant) => $variant->getPrice(),
+            $product->getVariants()->toArray()
+        ));
+    }
+
+    public function testPartialVariantSubmitKeepsMissingFields(): void
+    {
+        $product = $this->createProductWithColorOption();
+        $product->setImg((new TestMedia())->setHash('media-hash'));
+
+        $form = $this->factory->create(ProductType::class, $product);
+
+        $variants = $product->getVariants()->toArray();
+        $variants[0]->setPrice(100)->setStock(10)->setEnabled(true);
+        $variants[1]->setPrice(200)->setStock(20)->setEnabled(true);
+
+        // 模拟 PATCH：只提交 price，stock/enabled 应保留
+        $form->submit(['variants' => [['price' => '150'], ['price' => '250']]], false);
+
+        static::assertTrue($form->isValid());
+
+        $currentVariants = $product->getVariants()->toArray();
+        static::assertSame([150, 250], array_map(
+            static fn (TestProductVariant $variant) => $variant->getPrice(),
+            $currentVariants
+        ));
+        static::assertSame([10, 20], array_map(
+            static fn (TestProductVariant $variant) => $variant->getStock(),
+            $currentVariants
+        ));
+        static::assertTrue($currentVariants[0]->isEnabled());
+        static::assertTrue($currentVariants[1]->isEnabled());
+    }
+
+    public function testSubmitWithoutOptionsAfterHavingOptionsFallsBackToDefaultVariant(): void
+    {
+        $product = $this->createProductWithColorOption();
+        $product->setImg((new TestMedia())->setHash('media-hash'));
+
+        $form = $this->factory->create(ProductType::class, $product);
+
+        $variants = $product->getVariants()->toArray();
+        $variants[0]->setPrice(100)->setEnabled(true);
+        $variants[1]->setPrice(200)->setEnabled(true);
+
+        $form->submit([
+            'img' => 'media-hash',
+            'name' => 'T-Shirt',
+            'options' => [],
+            'variants' => [['price' => '300', 'stock' => '5']],
+        ]);
+
+        static::assertTrue($form->isSynchronized());
+        static::assertTrue($form->isValid());
+
+        $currentVariants = $product->getVariants()->toArray();
+        static::assertCount(1, $currentVariants);
+        static::assertSame('default', $currentVariants[0]->getCode());
+        static::assertSame(300, $currentVariants[0]->getPrice());
+    }
+
+    public function testSubmitWithOptionWithoutValuesIsInvalid(): void
+    {
+        $form = $this->factory->create(ProductType::class);
+        $form->submit([
+            'img' => 'media-hash',
+            'name' => 'T-Shirt',
+            'options' => [['name' => 'Color', 'values' => '']],
+            'variants' => [['price' => '100', 'stock' => '5']],
+        ]);
+
+        static::assertTrue($form->isSynchronized());
+        static::assertFalse($form->isValid());
+        static::assertGreaterThan(
+            0,
+            $form->get('options')->get('0')->get('values')->getErrors()->count()
+        );
+    }
+
     protected function getTypes(): array
     {
         $productRepository = $this->createMock(ProductRepository::class);
