@@ -48,8 +48,6 @@ class RoutesTest extends TestCase
         yield ['siganushka_product_getitem', '/products/{id}', ['GET'], [ProductController::class, 'getItem']];
         yield ['siganushka_product_putitem', '/products/{id}', ['PUT', 'PATCH'], [ProductController::class, 'putItem']];
         yield ['siganushka_product_deleteitem', '/products/{id}', ['DELETE'], [ProductController::class, 'deleteItem']];
-        yield ['siganushka_product_getvariants', '/products/{id}/variants', ['GET'], [ProductController::class, 'getVariants']];
-        yield ['siganushka_product_putvariants', '/products/{id}/variants', ['PUT', 'PATCH'], [ProductController::class, 'putVariants']];
 
         yield ['siganushka_productoption_getitem', '/product-options/{id}', ['GET'], [ProductOptionController::class, 'getItem']];
         yield ['siganushka_productoption_putitem', '/product-options/{id}', ['PUT', 'PATCH'], [ProductOptionController::class, 'putItem']];

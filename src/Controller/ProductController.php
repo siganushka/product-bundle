@@ -9,7 +9,6 @@ use Knp\Component\Pager\PaginatorInterface;
 use Siganushka\ProductBundle\Dto\ProductQueryDto;
 use Siganushka\ProductBundle\Entity\AbstractProduct;
 use Siganushka\ProductBundle\Form\ProductType;
-use Siganushka\ProductBundle\Form\Type\ProductVariantCollectionType;
 use Siganushka\ProductBundle\Repository\ProductRepository;
 use Symfony\Bundle\FrameworkBundle\Controller\AbstractController;
 use Symfony\Component\HttpFoundation\Request;
@@ -18,13 +17,13 @@ use Symfony\Component\HttpKernel\Attribute\MapQueryString;
 
 class ProductController extends AbstractController
 {
-    public function __construct(private readonly ProductRepository $productRepository)
+    public function __construct(private readonly ProductRepository $repository)
     {
     }
 
     public function getCollection(PaginatorInterface $paginator, #[MapQueryString] ProductQueryDto $dto): Response
     {
-        $qb = $this->productRepository->createQueryBuilderFromDto('p', $dto);
+        $qb = $this->repository->createQueryBuilderFromDto('p', $dto);
         $pagination = $paginator->paginate($qb);
 
         return $this->json($pagination, context: [
@@ -34,7 +33,7 @@ class ProductController extends AbstractController
 
     public function postCollection(Request $request, EntityManagerInterface $entityManager): Response
     {
-        $entity = $this->productRepository->createNew();
+        $entity = $this->repository->createNew();
 
         $form = $this->createForm(ProductType::class, $entity);
         $form->submit($request->getPayload()->all());
@@ -80,32 +79,5 @@ class ProductController extends AbstractController
         $entityManager->flush();
 
         return new Response(status: Response::HTTP_NO_CONTENT);
-    }
-
-    public function getVariants(AbstractProduct $entity): Response
-    {
-        return $this->json($entity->getVariants(), context: [
-            'groups' => ['product_variant.collection'],
-        ]);
-    }
-
-    public function putVariants(Request $request, EntityManagerInterface $entityManager, AbstractProduct $entity): Response
-    {
-        $builder = $this->createFormBuilder($entity)
-            ->add('variants', ProductVariantCollectionType::class)
-        ;
-
-        $form = $builder->getForm();
-        $form->submit($request->getPayload()->all(), !$request->isMethod('PATCH'));
-
-        if (!$form->isValid()) {
-            return $this->json($form, Response::HTTP_UNPROCESSABLE_ENTITY);
-        }
-
-        $entityManager->flush();
-
-        return $this->json($entity->getVariants(), context: [
-            'groups' => ['product_variant.collection'],
-        ]);
     }
 }
