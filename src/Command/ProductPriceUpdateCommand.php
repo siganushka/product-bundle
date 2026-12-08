@@ -43,12 +43,16 @@ class ProductPriceUpdateCommand extends Command
         if (\is_string($id)) {
             $products = $this->repository->findBy(compact('id'));
             if (0 === \count($products)) {
-                throw new \InvalidArgumentException(\sprintf('The specified product id "%s" was not found.', $id));
+                $output->writeln(\sprintf('<error>The specified product id "%s" was not found.</error>', $id));
+
+                return Command::FAILURE;
             }
         } elseif ($input->getOption('all')) {
             $products = $this->repository->findAll();
         } else {
-            throw new \InvalidArgumentException('You can either specify a product id or use the --all option to update all products.');
+            $output->writeln('<error>You can either specify a product id or use the --all option to update all products.</error>');
+
+            return Command::INVALID;
         }
 
         $total = \count($products);
@@ -60,17 +64,17 @@ class ProductPriceUpdateCommand extends Command
         foreach ($products as $product) {
             ++$successfully;
 
-            /** @var array<string, string> */
+            /** @var array<string, int|string> */
             $identifiers = $classMetadata->getIdentifierValues($product);
             $identifier = implode('-', $identifiers);
 
-            $message = \sprintf('[%d/%d] #%d',
+            $message = \sprintf('[%d/%d] #%s',
                 $successfully,
                 $total,
                 $identifier,
             );
 
-            $output->writeln(\sprintf('%s 正在处理...', $message));
+            $output->writeln(\sprintf('%s processing...', $message));
 
             $prices = [];
             foreach ($product->getVariants() as $variant) {

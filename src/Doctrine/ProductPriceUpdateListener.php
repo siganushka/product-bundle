@@ -46,7 +46,7 @@ class ProductPriceUpdateListener
         foreach ($pendingProducts as $product) {
             // Skip recalculation if the product is detached, unmanaged, or scheduled for deletion
             // to prevent "Entity is not managed" exceptions during the flush phase.
-            if (!$em->contains($product)) {
+            if (!$em->contains($product) || $uow->isScheduledForDelete($product)) {
                 continue;
             }
 

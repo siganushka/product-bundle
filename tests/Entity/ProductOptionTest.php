@@ -67,10 +67,12 @@ class ProductOptionTest extends TestCase
         $po->addValue(new TestProductOptionValue(name: 'baz'));
 
         (new \ReflectionProperty($po, 'id'))->setValue($po, 1);
+        $po->setProduct(new TestProduct());
 
         $po2 = clone $po;
 
         static::assertNull($po2->getId());
+        static::assertNull($po2->getProduct());
         static::assertNotSame($po->getValues(), $po2->getValues());
         static::assertNotSame($po->getValues()[0], $po2->getValues()[0]);
         static::assertNotSame($po->getValues()[1], $po2->getValues()[1]);

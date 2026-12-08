@@ -136,4 +136,10 @@ abstract class AbstractProductOptionValue implements TimestampableInterface
     {
         return $this->variants->filter(static fn (AbstractProductVariant $item) => $item->isEnabled())->count();
     }
+
+    public function __clone(): void
+    {
+        $this->id = null;
+        $this->variants = new ArrayCollection();
+    }
 }

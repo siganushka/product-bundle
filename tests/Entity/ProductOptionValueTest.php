@@ -83,4 +83,23 @@ class ProductOptionValueTest extends TestCase
         $value->setName('Crimson');
         static::assertSame('Crimson', $variant->getName());
     }
+
+    public function testClone(): void
+    {
+        $value = new TestProductOptionValue('red', 'Red');
+        $variant = new TestProductVariant(ProductVariantChoice::create($value));
+
+        /** @var Collection<int, TestProductVariant> $variants */
+        $variants = (new \ReflectionProperty($value, 'variants'))->getValue($value);
+        $variants->add($variant);
+
+        (new \ReflectionProperty($value, 'id'))->setValue($value, 1);
+
+        $clone = clone $value;
+
+        static::assertNull($clone->getId());
+        static::assertSame('red', $clone->getCode());
+        static::assertNotSame($value->getVariants(), $clone->getVariants());
+        static::assertCount(0, $clone->getVariants());
+    }
 }

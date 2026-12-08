@@ -9,7 +9,7 @@ Siganushka\ProductBundle\Entity\AbstractProductOptionValue:
         img:
             groups: [product_option.item, product.item, product.collection]
         variantsCount:
-            groups: [product_option.item, product.item, product.collection]
+            groups: [product_option.item, product.item]
         createdAt:
             groups: [product_option.item, product.item, product.collection]
         updatedAt:

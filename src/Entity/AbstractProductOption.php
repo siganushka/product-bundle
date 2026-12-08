@@ -122,6 +122,7 @@ abstract class AbstractProductOption implements TimestampableInterface
         $previousValues = $this->values->toArray();
 
         $this->id = null;
+        $this->product = null;
         $this->values = new ArrayCollection();
 
         array_walk($previousValues, fn (AbstractProductOptionValue $value) => $this->addValue(clone $value));
