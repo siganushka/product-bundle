@@ -4,12 +4,11 @@ declare(strict_types=1);
 
 namespace Siganushka\ProductBundle\Form;
 
-use Doctrine\Common\Collections\ArrayCollection;
 use Siganushka\MediaBundle\Form\Type\MediaType;
 use Siganushka\ProductBundle\Entity\AbstractProduct;
-use Siganushka\ProductBundle\Entity\AbstractProductVariant;
 use Siganushka\ProductBundle\Form\Type\ProductOptionCollectionType;
 use Siganushka\ProductBundle\Form\Type\ProductVariantCollectionType;
+use Siganushka\ProductBundle\Model\ProductVariantChoice;
 use Siganushka\ProductBundle\Model\ProductVariantChoiceGenerator;
 use Siganushka\ProductBundle\Repository\ProductRepository;
 use Siganushka\ProductBundle\Repository\ProductVariantRepository;
@@ -87,9 +86,7 @@ class ProductType extends AbstractType
                 $event->setData($data = $this->repository->createNew());
             }
 
-            foreach (ProductVariantChoiceGenerator::generateFromProduct($data) as $choice) {
-                $data->addVariant($this->productVariantRepository->createNew($choice));
-            }
+            $this->syncVariants($data, ProductVariantChoiceGenerator::generateFromProduct($data));
         });
 
         $builder->get('variants')->addEventListener(FormEvents::PRE_SUBMIT, static function (FormEvent $event): void {
@@ -100,13 +97,12 @@ class ProductType extends AbstractType
             $options = $event->getForm()->getParent()?->get('options')->getData();
             if (is_iterable($options)) {
                 $choices = ProductVariantChoiceGenerator::generate($options);
-                foreach ($data as $key => &$value) {
-                    if (\is_array($value) && 0 === \count($choices[$key]->combinedOptionValues ?? [])) {
-                        unset($value['enabled']);
-                    }
-
+                foreach ($data as $key => $value) {
                     if (!\array_key_exists($key, $choices)) {
                         unset($data[$key]);
+                    } elseif (\is_array($value) && 0 === \count($choices[$key]->combinedOptionValues)) {
+                        unset($value['enabled']);
+                        $data[$key] = $value;
                     }
                 }
             }
@@ -116,26 +112,12 @@ class ProductType extends AbstractType
 
         $builder->get('options')->addEventListener(FormEvents::POST_SUBMIT, function (FormEvent $event): void {
             $form = $event->getForm()->getParent();
-            $data = $event->getData();
+            $product = $form?->getData();
+            $options = $event->getData();
 
-            if ($form && is_iterable($data)) {
-                $product = $form->getData();
-                if ($product instanceof AbstractProduct) {
-                    $previousData = $product->getVariants()->toArray();
-                    // reset original product variants index
-                    $product->getVariants()->clear();
-                } else {
-                    $previousData = [];
-                }
-
-                /** @var ArrayCollection<int, AbstractProductVariant> */
-                $newData = new ArrayCollection();
-                foreach (ProductVariantChoiceGenerator::generate($data) as $choice) {
-                    $newData[] = $this->findVariantByCode($previousData, $choice->code)
-                        ?? $this->productVariantRepository->createNew($choice);
-                }
-
-                $form->get('variants')->setData($newData);
+            if ($form && $product instanceof AbstractProduct && is_iterable($options)) {
+                $this->syncVariants($product, ProductVariantChoiceGenerator::generate($options));
+                $form->get('variants')->setData($product->getVariants());
             }
         });
     }
@@ -148,16 +130,18 @@ class ProductType extends AbstractType
     }
 
     /**
-     * @param array<int, AbstractProductVariant> $variants
+     * @param array<int, ProductVariantChoice> $choices
      */
-    private function findVariantByCode(array $variants, string $code): ?AbstractProductVariant
+    private function syncVariants(AbstractProduct $product, array $choices): void
     {
-        foreach ($variants as $variant) {
-            if ($variant->getCode() === $code) {
-                return $variant;
-            }
+        $variants = [];
+        foreach ($product->getVariants() as $variant) {
+            $variants[$variant->getCode()] = $variant;
         }
 
-        return null;
+        $product->getVariants()->clear();
+        foreach ($choices as $choice) {
+            $product->addVariant($variants[$choice->code] ?? $this->productVariantRepository->createNew($choice));
+        }
     }
 }

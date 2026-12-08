@@ -16,6 +16,7 @@ use Siganushka\ProductBundle\Form\ProductVariantType;
 use Siganushka\ProductBundle\Form\Type\ProductOptionCollectionType;
 use Siganushka\ProductBundle\Form\Type\ProductOptionValuesTextType;
 use Siganushka\ProductBundle\Form\Type\ProductVariantCollectionType;
+use Siganushka\ProductBundle\Model\ProductVariantChoice;
 use Siganushka\ProductBundle\Repository\ProductOptionRepository;
 use Siganushka\ProductBundle\Repository\ProductOptionValueRepository;
 use Siganushka\ProductBundle\Repository\ProductRepository;
@@ -181,6 +182,139 @@ class ProductTypeTest extends TypeTestCase
             spl_object_id($currentVariants[2]),
             array_map(spl_object_id(...), $previousVariants)
         );
+    }
+
+    public function testBuildFormReconcilesVariantsWithOptions(): void
+    {
+        $product = $this->createProductWithColorOption();
+
+        // 历史数据：缺少 red，blue 顺序错乱，且存在已不存在的 green
+        $blue = new TestProductVariant(ProductVariantChoice::create(new TestProductOptionValue('blue', 'Blue')));
+        $blue->setPrice(200);
+        $green = new TestProductVariant(ProductVariantChoice::create(new TestProductOptionValue('green', 'Green')));
+        $green->setPrice(300);
+
+        $product->addVariant($blue);
+        $product->addVariant($green);
+
+        $this->factory->create(ProductType::class, $product);
+
+        $variants = $product->getVariants()->toArray();
+        static::assertSame([0, 1], array_keys($variants));
+        static::assertSame(['red', 'blue'], array_map(
+            static fn (TestProductVariant $variant) => $variant->getCode(),
+            $variants
+        ));
+        static::assertSame([null, 200], array_map(
+            static fn (TestProductVariant $variant) => $variant->getPrice(),
+            $variants
+        ));
+
+        // 已存在的 blue 复用原对象
+        static::assertSame(spl_object_id($blue), spl_object_id($variants[1]));
+    }
+
+    public function testSubmitWithMultipleOptionsGeneratesCartesianVariants(): void
+    {
+        $form = $this->factory->create(ProductType::class);
+        $form->submit([
+            'img' => 'media-hash',
+            'name' => 'T-Shirt',
+            'options' => [
+                ['name' => 'Color', 'values' => 'Red,Blue'],
+                ['name' => 'Size', 'values' => 'S,M'],
+            ],
+            'variants' => [
+                ['price' => '100', 'stock' => '1', 'enabled' => '1'],
+                ['price' => '200', 'stock' => '2', 'enabled' => '1'],
+                ['price' => '300', 'stock' => '3', 'enabled' => '1'],
+                ['price' => '400', 'stock' => '4', 'enabled' => '1'],
+            ],
+        ]);
+
+        static::assertTrue($form->isSynchronized());
+        static::assertTrue($form->isValid());
+
+        /** @var TestProduct $product */
+        $product = $form->getData();
+        static::assertCount(4, $product->getVariants());
+
+        $variants = $product->getVariants()->toArray();
+        static::assertSame(['Red/S', 'Red/M', 'Blue/S', 'Blue/M'], array_map(
+            static fn (TestProductVariant $variant) => $variant->getName(),
+            $variants
+        ));
+        static::assertSame([100, 200, 300, 400], array_map(
+            static fn (TestProductVariant $variant) => $variant->getPrice(),
+            $variants
+        ));
+    }
+
+    public function testPartialSubmitWithOptionsOnlyRebuildsVariants(): void
+    {
+        $product = $this->createProductWithColorOption();
+        $product->setImg((new TestMedia())->setHash('media-hash'));
+
+        $form = $this->factory->create(ProductType::class, $product);
+
+        $variants = $product->getVariants()->toArray();
+        $variants[0]->setPrice(100)->setEnabled(true);
+        $variants[1]->setPrice(200)->setEnabled(true);
+
+        // 模拟 PATCH：只提交 options，variants 未提交
+        $form->submit(['options' => [['name' => 'Color', 'values' => 'Red']]], false);
+
+        static::assertTrue($form->isValid());
+
+        $currentVariants = $product->getVariants()->toArray();
+        static::assertCount(1, $currentVariants);
+        static::assertSame('red', $currentVariants[0]->getCode());
+        static::assertSame(100, $currentVariants[0]->getPrice());
+    }
+
+    public function testSubmitWithMoreOptionValuesThanVariantRows(): void
+    {
+        $product = $this->createProductWithColorOption();
+        $product->setImg((new TestMedia())->setHash('media-hash'));
+
+        $form = $this->factory->create(ProductType::class, $product);
+
+        $previousVariants = $product->getVariants()->toArray();
+        $previousVariants[0]->setPrice(100)->setEnabled(true);
+        $previousVariants[1]->setPrice(200)->setEnabled(true);
+
+        // 页面只渲染了 2 行（Red/Blue），但 options 提交后新增了 Green
+        $form->submit([
+            'img' => 'media-hash',
+            'name' => 'T-Shirt',
+            'options' => [['name' => 'Color', 'values' => 'Red,Blue,Green']],
+            'variants' => [
+                ['price' => '110', 'stock' => '1', 'enabled' => '1'],
+                ['price' => '220', 'stock' => '2', 'enabled' => '1'],
+            ],
+        ]);
+
+        static::assertTrue($form->isSynchronized());
+        static::assertTrue($form->isValid());
+
+        /** @var TestProduct $product */
+        $product = $form->getData();
+
+        // variants 数量与顺序必须等于 options 组合，缺失的组合自动补足
+        $variants = $product->getVariants()->toArray();
+        static::assertSame([0, 1, 2], array_keys($variants));
+        static::assertSame(['Red', 'Blue', 'Green'], array_map(
+            static fn (TestProductVariant $variant) => $variant->getName(),
+            $variants
+        ));
+        static::assertSame([110, 220, null], array_map(
+            static fn (TestProductVariant $variant) => $variant->getPrice(),
+            $variants
+        ));
+
+        // 已渲染的行复用原对象
+        static::assertSame(spl_object_id($previousVariants[0]), spl_object_id($variants[0]));
+        static::assertSame(spl_object_id($previousVariants[1]), spl_object_id($variants[1]));
     }
 
     public function testSubmitWithoutRequiredFieldsIsInvalid(): void
