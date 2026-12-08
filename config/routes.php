@@ -34,16 +34,6 @@ return static function (RoutingConfigurator $routes): void {
         ->methods(['DELETE'])
     ;
 
-    $routes->add('siganushka_product_getvariants', '/products/{id<\d+>}/variants')
-        ->controller([ProductController::class, 'getVariants'])
-        ->methods(['GET'])
-    ;
-
-    $routes->add('siganushka_product_putvariants', '/products/{id<\d+>}/variants')
-        ->controller([ProductController::class, 'putVariants'])
-        ->methods(['PUT', 'PATCH'])
-    ;
-
     $routes->add('siganushka_productoption_getitem', '/product-options/{id<\d+>}')
         ->controller([ProductOptionController::class, 'getItem'])
         ->methods(['GET'])

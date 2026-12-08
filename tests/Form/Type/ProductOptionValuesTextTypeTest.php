@@ -5,6 +5,7 @@ declare(strict_types=1);
 namespace Siganushka\ProductBundle\Tests\Form\Type;
 
 use Doctrine\Common\Collections\ArrayCollection;
+use Siganushka\ProductBundle\Form\DataTransformer\ProductOptionValuesToStringTransformer;
 use Siganushka\ProductBundle\Form\Type\ProductOptionValuesTextType;
 use Siganushka\ProductBundle\Repository\ProductOptionValueRepository;
 use Siganushka\ProductBundle\Tests\Fixtures\TestProductOptionValue;
@@ -45,6 +46,21 @@ class ProductOptionValuesTextTypeTest extends TypeTestCase
         static::assertSame('2', $data[1]->getCode());
     }
 
+    public function testSubmitWithoutPreviousData(): void
+    {
+        $form = $this->factory->create(ProductOptionValuesTextType::class, null, ['data_class' => null]);
+        $form->submit('AAA,BBB');
+
+        /** @var array<int, TestProductOptionValue> $data */
+        $data = $form->getData();
+
+        static::assertCount(2, $data);
+        static::assertSame(['AAA', 'BBB'], array_map(
+            static fn (TestProductOptionValue $value) => $value->getName(),
+            $data
+        ));
+    }
+
     public function testNullDefaultData(): void
     {
         $form = $this->factory->create(ProductOptionValuesTextType::class);
@@ -58,8 +74,10 @@ class ProductOptionValuesTextTypeTest extends TypeTestCase
             ->willReturnCallback(static fn (...$args) => new TestProductOptionValue(...$args))
         ;
 
+        $transformer = new ProductOptionValuesToStringTransformer($repository);
+
         return [
-            new ProductOptionValuesTextType($repository),
+            new ProductOptionValuesTextType($transformer),
         ];
     }
 }

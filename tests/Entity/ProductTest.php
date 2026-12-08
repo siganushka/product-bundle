@@ -5,46 +5,109 @@ declare(strict_types=1);
 namespace Siganushka\ProductBundle\Tests\Entity;
 
 use PHPUnit\Framework\TestCase;
+use Siganushka\ProductBundle\Model\ProductVariantChoice;
+use Siganushka\ProductBundle\Tests\Fixtures\TestMedia;
 use Siganushka\ProductBundle\Tests\Fixtures\TestProduct;
 use Siganushka\ProductBundle\Tests\Fixtures\TestProductOption;
 use Siganushka\ProductBundle\Tests\Fixtures\TestProductOptionValue;
+use Siganushka\ProductBundle\Tests\Fixtures\TestProductVariant;
 
 class ProductTest extends TestCase
 {
-    public function testGenerateChoices(): void
+    public function testAll(): void
     {
-        $entity = new TestProduct();
+        $product = new TestProduct();
+        static::assertNull($product->getName());
+        static::assertNull($product->getSummary());
+        static::assertNull($product->getImg());
+        static::assertNull($product->getLowestPrice());
+        static::assertNull($product->getHighestPrice());
+        static::assertNull($product->getMinLimit());
+        static::assertNull($product->getMaxLimit());
+        static::assertCount(0, $product->getOptions());
+        static::assertCount(0, $product->getVariants());
 
-        $choices = $entity->generateChoices();
-        static::assertCount(1, $choices);
-        static::assertNull($choices[0]->code);
-        static::assertNull($choices[0]->name);
+        $product = new TestProduct('foo');
+        static::assertSame('foo', $product->getName());
 
-        $option1 = new TestProductOption('foo');
-        $option1->addValue(new TestProductOptionValue('f1', 'foo-1'));
-        $option1->addValue(new TestProductOptionValue('f2', 'foo-2'));
+        $media = (new TestMedia())->setHash('hash');
+        $product
+            ->setName('bar')
+            ->setSummary('baz')
+            ->setImg($media)
+            ->setLowestPrice(100)
+            ->setHighestPrice(300)
+            ->setMinLimit(1)
+            ->setMaxLimit(10)
+        ;
 
-        $option2 = new TestProductOption('bar');
-        $option2->addValue(new TestProductOptionValue('b1', 'bar-1'));
-        $option2->addValue(new TestProductOptionValue('b2', 'bar-2'));
-        $option2->addValue(new TestProductOptionValue('b3', 'bar-3'));
+        static::assertSame('bar', $product->getName());
+        static::assertSame('baz', $product->getSummary());
+        static::assertSame($media, $product->getImg());
+        static::assertSame(100, $product->getLowestPrice());
+        static::assertSame(300, $product->getHighestPrice());
+        static::assertSame(1, $product->getMinLimit());
+        static::assertSame(10, $product->getMaxLimit());
+    }
 
-        $entity->addOption($option1);
-        $entity->addOption($option2);
+    public function testOptions(): void
+    {
+        $product = new TestProduct();
+        $option = new TestProductOption('Color');
 
-        $choices = $entity->generateChoices();
-        static::assertCount(6, $choices);
-        static::assertSame('b1-f1', $choices[0]->code);
-        static::assertSame('b2-f1', $choices[1]->code);
-        static::assertSame('b3-f1', $choices[2]->code);
-        static::assertSame('b1-f2', $choices[3]->code);
-        static::assertSame('b2-f2', $choices[4]->code);
-        static::assertSame('b3-f2', $choices[5]->code);
-        static::assertSame('foo-1/bar-1', $choices[0]->name);
-        static::assertSame('foo-1/bar-2', $choices[1]->name);
-        static::assertSame('foo-1/bar-3', $choices[2]->name);
-        static::assertSame('foo-2/bar-1', $choices[3]->name);
-        static::assertSame('foo-2/bar-2', $choices[4]->name);
-        static::assertSame('foo-2/bar-3', $choices[5]->name);
+        $product->addOption($option);
+        static::assertCount(1, $product->getOptions());
+        static::assertSame($product, $option->getProduct());
+
+        // 重复添加不会产生重复记录
+        $product->addOption($option);
+        static::assertCount(1, $product->getOptions());
+
+        $product->removeOption($option);
+        static::assertCount(0, $product->getOptions());
+        static::assertNull($option->getProduct());
+
+        // 移除不属于当前商品的 option 时不清空其归属
+        $other = new TestProduct();
+        $otherOption = new TestProductOption('Size');
+        $other->addOption($otherOption);
+
+        $product->removeOption($otherOption);
+        static::assertCount(0, $product->getOptions());
+        static::assertSame($other, $otherOption->getProduct());
+    }
+
+    public function testVariants(): void
+    {
+        $product = new TestProduct();
+        $variant = new TestProductVariant($this->createChoice('red', 'Red'));
+
+        $product->addVariant($variant);
+        static::assertCount(1, $product->getVariants());
+        static::assertSame($product, $variant->getProduct());
+
+        // 相同 code 的变体不会重复添加
+        $duplicated = new TestProductVariant($this->createChoice('red', 'Red'));
+        $product->addVariant($duplicated);
+        static::assertCount(1, $product->getVariants());
+        static::assertNull($duplicated->getProduct());
+
+        $product->removeVariant($variant);
+        static::assertCount(0, $product->getVariants());
+        static::assertNull($variant->getProduct());
+
+        // 移除不属于当前商品的变体时不清空其归属
+        $other = new TestProduct();
+        $otherVariant = new TestProductVariant();
+        $other->addVariant($otherVariant);
+
+        $product->removeVariant($otherVariant);
+        static::assertCount(0, $product->getVariants());
+        static::assertSame($other, $otherVariant->getProduct());
+    }
+
+    private function createChoice(string $code, string $name): ProductVariantChoice
+    {
+        return ProductVariantChoice::create(new TestProductOptionValue($code, $name));
     }
 }

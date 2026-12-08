@@ -47,8 +47,8 @@ class ProductVariantType extends AbstractType
 
         $builder->addEventListener(FormEvents::PRE_SET_DATA, function (FormEvent $event) use ($options) {
             $data = $event->getData();
-            if ($data instanceof AbstractProductVariant && $data->getCode()) {
-                $this->addCombinableFields($event->getForm(), $options['label']);
+            if ($data instanceof AbstractProductVariant && \count($data->getOptionValues())) {
+                $this->addCombinedFields($event->getForm(), $options['label']);
             }
         });
     }
@@ -67,22 +67,22 @@ class ProductVariantType extends AbstractType
         ]);
     }
 
-    public function addCombinableFields(FormInterface $form, mixed $label): void
+    public function addCombinedFields(FormInterface $form, mixed $label): void
     {
         $form
             ->add('name', TextType::class, [
                 'label' => 'product_variant.name',
                 'row_attr' => false === $label ? ['class' => 'w-50'] : [],
-                'priority' => 0,
                 'required' => false,
                 'disabled' => true,
+                'priority' => 0,
             ])
             ->add('enabled', CheckboxType::class, [
                 'label' => false === $label ? false : 'generic.enable',
                 'label_attr' => ['class' => 'checkbox-switch'],
                 'row_attr' => false === $label ? ['class' => 'w-0 align-middle'] : [],
-                'priority' => false === $label ? 100 : -100,
                 'required' => false,
+                'priority' => false === $label ? 100 : -100,
             ])
         ;
     }

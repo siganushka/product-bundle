@@ -5,7 +5,7 @@ declare(strict_types=1);
 namespace Siganushka\ProductBundle\DependencyInjection;
 
 use Doctrine\ORM\Events;
-use Siganushka\ProductBundle\Doctrine\ProductVariantUpdateListener;
+use Siganushka\ProductBundle\Doctrine\ProductPriceUpdateListener;
 use Spatie\ImageOptimizer\OptimizerChainFactory;
 use Symfony\Component\Config\FileLocator;
 use Symfony\Component\DependencyInjection\ContainerBuilder;
@@ -29,14 +29,15 @@ class SiganushkaProductExtension extends Extension implements PrependExtensionIn
             $repositoryClass->setArgument('$entityClass', $config[$configName]);
         }
 
-        $container->findDefinition(ProductVariantUpdateListener::class)
+        $container->findDefinition(ProductPriceUpdateListener::class)
             ->addTag('doctrine.event_listener', ['event' => Events::onFlush])
         ;
     }
 
     public function prepend(ContainerBuilder $container): void
     {
-        $configs = $container->getExtensionConfig($this->getAlias());
+        /** @var array<array<string, mixed>> $configs */
+        $configs = array_filter($container->getExtensionConfig($this->getAlias()), \is_array(...));
         $config = array_merge(...$configs);
 
         $resolveTargetEntities = [];
@@ -57,21 +58,14 @@ class SiganushkaProductExtension extends Extension implements PrependExtensionIn
                     'constraint_options' => [
                         'mimeTypes' => ['image/*'],
                         'maxSize' => '2M',
-                        'minWidth' => 100,
+                        'minWidth' => 300,
                         'minRatio' => 1,
                         'maxRatio' => 1,
                     ],
-                    'resize' => class_exists(\Imagick::class) ? 1080 : false,
-                    'optimize' => class_exists(OptimizerChainFactory::class) ? 85 : false,
+                    'resize' => class_exists(\Imagick::class) ? 1000 : false,
+                    'optimize' => class_exists(OptimizerChainFactory::class) ? 90 : false,
                 ],
             ],
         ]);
-
-        $bundles = $container->getParameter('kernel.bundles');
-        if (isset($bundles['TwigBundle'])) {
-            $container->prependExtensionConfig('twig', [
-                'form_themes' => ['@SiganushkaProduct/form_theme.html.twig'],
-            ]);
-        }
     }
 }
