@@ -314,7 +314,7 @@ class ProductTypeTest extends TypeTestCase
             $variants
         ));
 
-        // 自动补足的 Green 变体默认禁用
+        // 未提交的 Green 行按未勾选处理（浏览器不会提交未勾选的复选框）
         static::assertFalse($variants[2]->isEnabled());
 
         // 已渲染的行复用原对象

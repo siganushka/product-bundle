@@ -39,16 +39,13 @@ class ProductVariantSynchronizer
         // Rebuild the collection in the order of the generated choices.
         $product->getVariants()->clear();
 
-        $choices = ProductVariantChoiceGenerator::generate($options);
-        $enabled = 1 === \count($choices);
-
         $added = [];
-        foreach ($choices as $choice) {
+        foreach (ProductVariantChoiceGenerator::generate($options) as $choice) {
             $variant = $existing[$choice->code] ?? null;
             unset($existing[$choice->code]);
 
             if (null === $variant) {
-                $added[] = $variant = $this->repository->createNew($choice)->setEnabled($enabled);
+                $added[] = $variant = $this->repository->createNew($choice);
             }
 
             $product->addVariant($variant);

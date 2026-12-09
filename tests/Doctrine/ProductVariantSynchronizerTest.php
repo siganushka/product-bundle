@@ -45,7 +45,7 @@ class ProductVariantSynchronizerTest extends TestCase
         static::assertCount(2, $added);
         static::assertSame(['default'], $this->codes($removed));
         static::assertSame(['red', 'blue'], $this->codes($product->getVariants()));
-        static::assertTrue($this->allDisabled($product));
+        static::assertTrue($this->allEnabled($product));
     }
 
     public function testKeepDefaultVariantWhenOptionWithoutValuesIsAdded(): void
@@ -80,7 +80,7 @@ class ProductVariantSynchronizerTest extends TestCase
         static::assertCount(4, $added);
         static::assertSame(['red', 'blue'], $this->codes($removed));
         static::assertSame(['red-s', 'm-red', 'blue-s', 'blue-m'], $this->codes($product->getVariants()));
-        static::assertTrue($this->allDisabled($product));
+        static::assertTrue($this->allEnabled($product));
     }
 
     public function testAddValueOnlyCreatesMissingVariant(): void
@@ -103,7 +103,23 @@ class ProductVariantSynchronizerTest extends TestCase
         static::assertTrue($red->isEnabled());
 
         $green = $this->variantOf($product, 'green');
-        static::assertFalse($green->isEnabled());
+        static::assertTrue($green->isEnabled());
+    }
+
+    public function testKeepEnabledStateOfExistingVariants(): void
+    {
+        [$product] = $this->createProductWithOptions(colors: ['red', 'blue']);
+        $this->synchronize($product);
+
+        $red = $this->variantOf($product, 'red');
+        $red->setPrice(100)->setEnabled(false);
+
+        [$added, $removed] = $this->synchronize($product);
+
+        static::assertCount(0, $added);
+        static::assertCount(0, $removed);
+        static::assertFalse($red->isEnabled());
+        static::assertSame(100, $red->getPrice());
     }
 
     public function testRemoveValueRemovesAffectedCombinations(): void
@@ -132,7 +148,7 @@ class ProductVariantSynchronizerTest extends TestCase
         static::assertCount(2, $added);
         static::assertSame(['red-s', 'm-red', 'blue-s', 'blue-m'], $this->codes($removed));
         static::assertSame(['red', 'blue'], $this->codes($product->getVariants()));
-        static::assertTrue($this->allDisabled($product));
+        static::assertTrue($this->allEnabled($product));
     }
 
     public function testRemoveAllValuesFallsBackToDefaultVariant(): void
@@ -230,10 +246,10 @@ class ProductVariantSynchronizerTest extends TestCase
         return $codes;
     }
 
-    private function allDisabled(TestProduct $product): bool
+    private function allEnabled(TestProduct $product): bool
     {
         foreach ($product->getVariants() as $variant) {
-            if ($variant->isEnabled()) {
+            if (!$variant->isEnabled()) {
                 return false;
             }
         }

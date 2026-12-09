@@ -39,6 +39,8 @@ class ProductVariantTypeTest extends TypeTestCase
         static::assertSame(['name', 'price', 'stock', 'enabled'], array_keys($form->createView()->children));
         static::assertTrue($form->get('name')->getConfig()->getOption('disabled'));
         static::assertSame('generic.enable', $form->get('enabled')->getConfig()->getOption('label'));
+        // 新实体默认启用，表单渲染为 checked
+        static::assertTrue($form->get('enabled')->getData());
     }
 
     public function testBuildFormWithOptionValuesAndHiddenLabel(): void
