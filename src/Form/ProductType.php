@@ -19,7 +19,6 @@ use Symfony\Component\Form\FormEvent;
 use Symfony\Component\Form\FormEvents;
 use Symfony\Component\OptionsResolver\OptionsResolver;
 use Symfony\Component\Validator\Constraints\GreaterThanOrEqual;
-use Symfony\Component\Validator\Constraints\Length;
 use Symfony\Component\Validator\Constraints\NotBlank;
 
 class ProductType extends AbstractType
@@ -41,15 +40,11 @@ class ProductType extends AbstractType
             ])
             ->add('name', TextType::class, [
                 'label' => 'product.name',
-                'constraints' => [
-                    new NotBlank(),
-                    new Length(max: 255),
-                ],
+                'constraints' => new NotBlank(),
                 'priority' => -10,
             ])
             ->add('summary', TextType::class, [
                 'label' => 'product.summary',
-                'constraints' => new Length(max: 255),
                 'required' => false,
                 'priority' => -20,
             ])

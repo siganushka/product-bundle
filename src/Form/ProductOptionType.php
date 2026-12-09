@@ -4,7 +4,6 @@ declare(strict_types=1);
 
 namespace Siganushka\ProductBundle\Form;
 
-use Siganushka\ProductBundle\Entity\AbstractProductOptionValue;
 use Siganushka\ProductBundle\Form\Type\ProductOptionValuesCollectionType;
 use Siganushka\ProductBundle\Form\Type\ProductOptionValuesTextType;
 use Siganushka\ProductBundle\Repository\ProductOptionRepository;
@@ -14,7 +13,6 @@ use Symfony\Component\Form\FormBuilderInterface;
 use Symfony\Component\OptionsResolver\OptionsResolver;
 use Symfony\Component\Validator\Constraints\Count;
 use Symfony\Component\Validator\Constraints\NotBlank;
-use Symfony\Component\Validator\Constraints\Unique;
 
 class ProductOptionType extends AbstractType
 {
@@ -37,10 +35,7 @@ class ProductOptionType extends AbstractType
             ])
             ->add('values', $type, [
                 'label' => 'product_option.values',
-                'constraints' => [
-                    new Count(min: 1),
-                    new Unique(normalizer: static fn (AbstractProductOptionValue $value) => $value->getName() ?? spl_object_id($value)),
-                ],
+                'constraints' => new Count(min: 1),
                 'priority' => -10,
             ])
         ;

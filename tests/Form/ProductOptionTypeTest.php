@@ -80,13 +80,18 @@ class ProductOptionTypeTest extends TypeTestCase
         static::assertGreaterThan(0, $form->get('values')->getErrors()->count());
     }
 
-    public function testSubmitWithDuplicatedValuesIsInvalid(): void
+    public function testSubmitWithDuplicatedValues(): void
     {
-        $form = $this->factory->create(ProductOptionType::class, new TestProductOption(), ['simple' => true]);
+        $option = new TestProductOption();
+        $form = $this->factory->create(ProductOptionType::class, $option, ['simple' => true]);
         $form->submit(['name' => 'Color', 'values' => 'Red,Red']);
 
-        static::assertFalse($form->isValid());
-        static::assertGreaterThan(0, $form->get('values')->getErrors()->count());
+        static::assertTrue($form->isSynchronized());
+        static::assertTrue($form->isValid());
+        static::assertSame(['Red', 'Red'], array_map(
+            static fn (TestProductOptionValue $value) => $value->getName(),
+            $option->getValues()->toArray()
+        ));
     }
 
     protected function getTypes(): array
