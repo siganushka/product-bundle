@@ -8,10 +8,9 @@ use Siganushka\MediaBundle\Form\Type\MediaType;
 use Siganushka\ProductBundle\Entity\AbstractProduct;
 use Siganushka\ProductBundle\Form\Type\ProductOptionCollectionType;
 use Siganushka\ProductBundle\Form\Type\ProductVariantCollectionType;
-use Siganushka\ProductBundle\Model\ProductVariantChoice;
 use Siganushka\ProductBundle\Model\ProductVariantChoiceGenerator;
 use Siganushka\ProductBundle\Repository\ProductRepository;
-use Siganushka\ProductBundle\Repository\ProductVariantRepository;
+use Siganushka\ProductBundle\Synchronizer\ProductVariantSynchronizer;
 use Symfony\Component\Form\AbstractType;
 use Symfony\Component\Form\Extension\Core\Type\IntegerType;
 use Symfony\Component\Form\Extension\Core\Type\TextType;
@@ -27,7 +26,7 @@ class ProductType extends AbstractType
 {
     public function __construct(
         private readonly ProductRepository $repository,
-        private readonly ProductVariantRepository $productVariantRepository)
+        private readonly ProductVariantSynchronizer $synchronizer)
     {
     }
 
@@ -86,7 +85,7 @@ class ProductType extends AbstractType
                 $event->setData($data = $this->repository->createNew());
             }
 
-            $this->syncVariants($data, ProductVariantChoiceGenerator::generateFromProduct($data));
+            $this->synchronizer->synchronize($data, $data->getOptions());
         });
 
         $builder->get('variants')->addEventListener(FormEvents::PRE_SUBMIT, static function (FormEvent $event): void {
@@ -100,9 +99,6 @@ class ProductType extends AbstractType
                 foreach ($data as $key => $value) {
                     if (!\array_key_exists($key, $choices)) {
                         unset($data[$key]);
-                    } elseif (\is_array($value) && 0 === \count($choices[$key]->combinedOptionValues)) {
-                        unset($value['enabled']);
-                        $data[$key] = $value;
                     }
                 }
             }
@@ -116,7 +112,7 @@ class ProductType extends AbstractType
             $options = $event->getData();
 
             if ($form && $product instanceof AbstractProduct && is_iterable($options)) {
-                $this->syncVariants($product, ProductVariantChoiceGenerator::generate($options));
+                $this->synchronizer->synchronize($product, $options);
                 $form->get('variants')->setData($product->getVariants());
             }
         });
@@ -127,21 +123,5 @@ class ProductType extends AbstractType
         $resolver->setDefaults([
             'data_class' => $this->repository->getClassName(),
         ]);
-    }
-
-    /**
-     * @param array<int, ProductVariantChoice> $choices
-     */
-    private function syncVariants(AbstractProduct $product, array $choices): void
-    {
-        $variants = [];
-        foreach ($product->getVariants() as $variant) {
-            $variants[$variant->getCode()] = $variant;
-        }
-
-        $product->getVariants()->clear();
-        foreach ($choices as $choice) {
-            $product->addVariant($variants[$choice->code] ?? $this->productVariantRepository->createNew($choice));
-        }
     }
 }

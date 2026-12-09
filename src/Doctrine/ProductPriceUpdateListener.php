@@ -5,7 +5,10 @@ declare(strict_types=1);
 namespace Siganushka\ProductBundle\Doctrine;
 
 use Doctrine\ORM\Event\OnFlushEventArgs;
+use Doctrine\ORM\PersistentCollection;
 use Siganushka\ProductBundle\Entity\AbstractProduct;
+use Siganushka\ProductBundle\Entity\AbstractProductOption;
+use Siganushka\ProductBundle\Entity\AbstractProductOptionValue;
 use Siganushka\ProductBundle\Entity\AbstractProductVariant;
 
 class ProductPriceUpdateListener
@@ -19,28 +22,28 @@ class ProductPriceUpdateListener
             $uow->getScheduledEntityInsertions(),
             $uow->getScheduledEntityUpdates(),
             $uow->getScheduledEntityDeletions(),
+            $uow->getScheduledCollectionUpdates(),
+            $uow->getScheduledCollectionDeletions(),
         );
 
         /** @var \SplObjectStorage<AbstractProduct, null> */
         $pendingProducts = new \SplObjectStorage();
         foreach ($pendingEntities as $entity) {
-            if ($entity instanceof AbstractProductVariant && $entity->getProduct()) {
-                $pendingProducts->offsetSet($entity->getProduct());
+            if ($entity instanceof PersistentCollection) {
+                $entity = $entity->getOwner();
             }
-        }
 
-        // The owning side of a pending variant may already be cleared (e.g. AbstractProduct::removeVariant()),
-        // in this case the affected products can only be resolved from the changed variant collections.
-        $pendingCollections = array_merge(
-            $uow->getScheduledCollectionUpdates(),
-            $uow->getScheduledCollectionDeletions(),
-        );
+            // The owning side of a pending variant may already be cleared (e.g. AbstractProduct::removeVariant()),
+            // in this case the affected products are resolved from the pending options or option values instead.
+            $product = match (true) {
+                $entity instanceof AbstractProduct => $entity,
+                $entity instanceof AbstractProductVariant => $entity->getProduct(),
+                $entity instanceof AbstractProductOption => $entity->getProduct(),
+                $entity instanceof AbstractProductOptionValue => $entity->getOption()?->getProduct(),
+                default => null,
+            };
 
-        foreach ($pendingCollections as $collection) {
-            $owner = $collection->getOwner();
-            if ($owner instanceof AbstractProduct) {
-                $pendingProducts->offsetSet($owner);
-            }
+            $product && $pendingProducts->offsetSet($product);
         }
 
         foreach ($pendingProducts as $product) {

@@ -10,6 +10,7 @@ use Siganushka\ProductBundle\Controller\ProductController;
 use Siganushka\ProductBundle\Controller\ProductOptionController;
 use Siganushka\ProductBundle\DependencyInjection\SiganushkaProductExtension;
 use Siganushka\ProductBundle\Doctrine\ProductPriceUpdateListener;
+use Siganushka\ProductBundle\Doctrine\ProductVariantUpdateListener;
 use Siganushka\ProductBundle\Entity\AbstractProduct;
 use Siganushka\ProductBundle\Entity\AbstractProductOption;
 use Siganushka\ProductBundle\Entity\AbstractProductOptionValue;
@@ -39,15 +40,16 @@ class SiganushkaProductExtensionTest extends TestCase
         static::assertSame(TestProductOptionValue::class, $container->getDefinition(ProductOptionValueRepository::class)->getArgument('$entityClass'));
         static::assertSame(TestProductVariant::class, $container->getDefinition(ProductVariantRepository::class)->getArgument('$entityClass'));
 
+        $variantListener = $container->getDefinition(ProductVariantUpdateListener::class);
+        static::assertSame([['event' => Events::onFlush, 'priority' => 10]], $variantListener->getTag('doctrine.event_listener'));
+
         $listener = $container->getDefinition(ProductPriceUpdateListener::class);
         static::assertSame([['event' => Events::onFlush]], $listener->getTag('doctrine.event_listener'));
 
         foreach ([ProductController::class, ProductOptionController::class] as $controller) {
             $definition = $container->getDefinition($controller);
             static::assertTrue($definition->isAutowired());
-            static::assertFalse($definition->isAutoconfigured());
-            static::assertTrue($definition->hasTag('controller.service_arguments'));
-            static::assertTrue($definition->hasTag('container.service_subscriber'));
+            static::assertTrue($definition->isAutoconfigured());
         }
     }
 

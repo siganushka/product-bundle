@@ -21,6 +21,7 @@ use Siganushka\ProductBundle\Repository\ProductOptionRepository;
 use Siganushka\ProductBundle\Repository\ProductOptionValueRepository;
 use Siganushka\ProductBundle\Repository\ProductRepository;
 use Siganushka\ProductBundle\Repository\ProductVariantRepository;
+use Siganushka\ProductBundle\Synchronizer\ProductVariantSynchronizer;
 use Siganushka\ProductBundle\Tests\Fixtures\TestMedia;
 use Siganushka\ProductBundle\Tests\Fixtures\TestProduct;
 use Siganushka\ProductBundle\Tests\Fixtures\TestProductOption;
@@ -50,6 +51,7 @@ class ProductTypeTest extends TypeTestCase
         $variant = $variants->first();
         static::assertInstanceOf(TestProductVariant::class, $variant);
         static::assertSame('default', $variant->getCode());
+        // 单变体没有启用开关，同步器直接创建为启用状态
         static::assertTrue($variant->isEnabled());
     }
 
@@ -61,9 +63,8 @@ class ProductTypeTest extends TypeTestCase
             'name' => 'T-Shirt',
             'summary' => 'A simple T-Shirt.',
             'options' => [],
-            // 无 options 时 variants 只有一条默认记录，且 enabled 字段不存在，
-            // ProductType 会主动丢弃多余的 enabled 输入，避免 extra_fields 校验错误
-            'variants' => [['price' => '100', 'stock' => '5', 'enabled' => '1']],
+            // 无 options 时 variants 只有一条默认记录，单变体没有启用开关，提交后默认启用
+            'variants' => [['price' => '100', 'stock' => '5']],
             'minLimit' => '1',
             'maxLimit' => '10',
         ]);
@@ -237,6 +238,7 @@ class ProductTypeTest extends TypeTestCase
 
         /** @var TestProduct $product */
         $product = $form->getData();
+
         static::assertCount(4, $product->getVariants());
 
         $variants = $product->getVariants()->toArray();
@@ -311,6 +313,9 @@ class ProductTypeTest extends TypeTestCase
             static fn (TestProductVariant $variant) => $variant->getPrice(),
             $variants
         ));
+
+        // 自动补足的 Green 变体默认禁用
+        static::assertFalse($variants[2]->isEnabled());
 
         // 已渲染的行复用原对象
         static::assertSame(spl_object_id($previousVariants[0]), spl_object_id($variants[0]));
@@ -539,7 +544,7 @@ class ProductTypeTest extends TypeTestCase
         );
 
         return [
-            new ProductType($productRepository, $variantRepository),
+            new ProductType($productRepository, new ProductVariantSynchronizer($variantRepository)),
             new ProductOptionCollectionType(),
             new ProductOptionType($optionRepository),
             new ProductOptionValuesTextType(new ProductOptionValuesToStringTransformer($optionValueRepository)),

@@ -6,6 +6,7 @@ namespace Siganushka\ProductBundle\DependencyInjection;
 
 use Doctrine\ORM\Events;
 use Siganushka\ProductBundle\Doctrine\ProductPriceUpdateListener;
+use Siganushka\ProductBundle\Doctrine\ProductVariantUpdateListener;
 use Spatie\ImageOptimizer\OptimizerChainFactory;
 use Symfony\Component\Config\FileLocator;
 use Symfony\Component\DependencyInjection\ContainerBuilder;
@@ -28,6 +29,12 @@ class SiganushkaProductExtension extends Extension implements PrependExtensionIn
             $repositoryClass = $container->findDefinition($repositoryClass);
             $repositoryClass->setArgument('$entityClass', $config[$configName]);
         }
+
+        // Keep this listener before the price listener so the price range is
+        // recalculated from the variants that were just created or removed.
+        $container->findDefinition(ProductVariantUpdateListener::class)
+            ->addTag('doctrine.event_listener', ['event' => Events::onFlush, 'priority' => 10])
+        ;
 
         $container->findDefinition(ProductPriceUpdateListener::class)
             ->addTag('doctrine.event_listener', ['event' => Events::onFlush])
