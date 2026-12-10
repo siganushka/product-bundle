@@ -25,6 +25,8 @@ class SiganushkaProductExtension extends Extension implements PrependExtensionIn
         $configuration = new Configuration();
         $config = $this->processConfiguration($configuration, $configs);
 
+        $container->setParameter('siganushka_product.validation_groups', $config['validation_groups']);
+
         foreach (Configuration::RESOURCE_MAPPING as $configName => [, $repositoryClass]) {
             $repositoryClass = $container->findDefinition($repositoryClass);
             $repositoryClass->setArgument('$entityClass', $config[$configName]);

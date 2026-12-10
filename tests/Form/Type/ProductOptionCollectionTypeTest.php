@@ -105,7 +105,7 @@ class ProductOptionCollectionTypeTest extends TypeTestCase
 
         return [
             new ProductOptionCollectionType(),
-            new ProductOptionType($optionRepository),
+            new ProductOptionType($optionRepository, ['siganushka_product']),
             new ProductOptionValuesTextType(new ProductOptionValuesToStringTransformer($optionValueRepository)),
             new MediaType($mediaTransformer),
         ];

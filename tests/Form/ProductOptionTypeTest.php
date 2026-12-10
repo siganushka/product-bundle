@@ -117,10 +117,10 @@ class ProductOptionTypeTest extends TypeTestCase
         );
 
         return [
-            new ProductOptionType($optionRepository),
+            new ProductOptionType($optionRepository, ['siganushka_product']),
             new ProductOptionValuesTextType(new ProductOptionValuesToStringTransformer($optionValueRepository)),
             new ProductOptionValuesCollectionType(),
-            new ProductOptionValueType($optionValueRepository),
+            new ProductOptionValueType($optionValueRepository, ['siganushka_product']),
             new MediaType($mediaTransformer),
         ];
     }

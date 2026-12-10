@@ -7,6 +7,7 @@ namespace Siganushka\ProductBundle\Form;
 use Siganushka\ProductBundle\Form\Type\ProductOptionValuesCollectionType;
 use Siganushka\ProductBundle\Form\Type\ProductOptionValuesTextType;
 use Siganushka\ProductBundle\Repository\ProductOptionRepository;
+use Symfony\Component\DependencyInjection\Attribute\Autowire;
 use Symfony\Component\Form\AbstractType;
 use Symfony\Component\Form\Extension\Core\Type\TextType;
 use Symfony\Component\Form\FormBuilderInterface;
@@ -16,7 +17,10 @@ use Symfony\Component\Validator\Constraints\NotBlank;
 
 class ProductOptionType extends AbstractType
 {
-    public function __construct(private readonly ProductOptionRepository $repository)
+    public function __construct(
+        private readonly ProductOptionRepository $repository,
+        #[Autowire('%siganushka_product.validation_groups%')]
+        private readonly array $validationGroups)
     {
     }
 
@@ -30,12 +34,12 @@ class ProductOptionType extends AbstractType
             ->add('name', TextType::class, [
                 'label' => 'product_option.name',
                 'row_attr' => false === $options['label'] ? ['class' => 'w-25'] : [],
-                'constraints' => new NotBlank(),
+                'constraints' => new NotBlank(groups: ['siganushka_product']),
                 'priority' => 0,
             ])
             ->add('values', $type, [
                 'label' => 'product_option.values',
-                'constraints' => new Count(min: 1),
+                'constraints' => new Count(min: 1, groups: ['siganushka_product']),
                 'priority' => -10,
             ])
         ;
@@ -45,6 +49,7 @@ class ProductOptionType extends AbstractType
     {
         $resolver->setDefaults([
             'data_class' => $this->repository->getClassName(),
+            'validation_groups' => $this->validationGroups,
             'simple' => false,
         ]);
     }

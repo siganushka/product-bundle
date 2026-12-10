@@ -11,6 +11,7 @@ use Siganushka\ProductBundle\Form\Type\ProductVariantCollectionType;
 use Siganushka\ProductBundle\Model\ProductVariantChoiceGenerator;
 use Siganushka\ProductBundle\Repository\ProductRepository;
 use Siganushka\ProductBundle\Synchronizer\ProductVariantSynchronizer;
+use Symfony\Component\DependencyInjection\Attribute\Autowire;
 use Symfony\Component\Form\AbstractType;
 use Symfony\Component\Form\Extension\Core\Type\IntegerType;
 use Symfony\Component\Form\Extension\Core\Type\TextType;
@@ -25,7 +26,9 @@ class ProductType extends AbstractType
 {
     public function __construct(
         private readonly ProductRepository $repository,
-        private readonly ProductVariantSynchronizer $synchronizer)
+        private readonly ProductVariantSynchronizer $synchronizer,
+        #[Autowire('%siganushka_product.validation_groups%')]
+        private readonly array $validationGroups)
     {
     }
 
@@ -35,12 +38,12 @@ class ProductType extends AbstractType
             ->add('img', MediaType::class, [
                 'label' => 'product.img',
                 'rule' => 'product_img',
-                'constraints' => new NotBlank(),
+                'constraints' => new NotBlank(groups: ['siganushka_product']),
                 'priority' => 0,
             ])
             ->add('name', TextType::class, [
                 'label' => 'product.name',
-                'constraints' => new NotBlank(),
+                'constraints' => new NotBlank(groups: ['siganushka_product']),
                 'priority' => -10,
             ])
             ->add('summary', TextType::class, [
@@ -59,7 +62,7 @@ class ProductType extends AbstractType
             ])
             ->add('minLimit', IntegerType::class, [
                 'label' => 'product.min_limit',
-                'constraints' => new GreaterThanOrEqual(1),
+                'constraints' => new GreaterThanOrEqual(1, groups: ['siganushka_product']),
                 'required' => false,
                 'priority' => -40,
             ])
@@ -68,6 +71,7 @@ class ProductType extends AbstractType
                 'constraints' => new GreaterThanOrEqual(
                     propertyPath: 'parent.all[minLimit].data',
                     message: 'This value should be greater than or equal to min limit.',
+                    groups: ['siganushka_product'],
                 ),
                 'required' => false,
                 'priority' => -50,
@@ -117,6 +121,7 @@ class ProductType extends AbstractType
     {
         $resolver->setDefaults([
             'data_class' => $this->repository->getClassName(),
+            'validation_groups' => $this->validationGroups,
         ]);
     }
 }
