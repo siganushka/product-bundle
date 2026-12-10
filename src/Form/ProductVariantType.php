@@ -6,7 +6,6 @@ namespace Siganushka\ProductBundle\Form;
 
 use Siganushka\ProductBundle\Entity\AbstractProductVariant;
 use Siganushka\ProductBundle\Repository\ProductVariantRepository;
-use Symfony\Component\DependencyInjection\Attribute\Autowire;
 use Symfony\Component\Form\AbstractType;
 use Symfony\Component\Form\Extension\Core\Type\CheckboxType;
 use Symfony\Component\Form\Extension\Core\Type\IntegerType;
@@ -22,10 +21,7 @@ use Symfony\Component\Validator\Constraints\NotBlank;
 
 class ProductVariantType extends AbstractType
 {
-    public function __construct(
-        private readonly ProductVariantRepository $repository,
-        #[Autowire('%siganushka_product.validation_groups%')]
-        private readonly array $validationGroups)
+    public function __construct(private readonly ProductVariantRepository $repository)
     {
     }
 
@@ -36,14 +32,14 @@ class ProductVariantType extends AbstractType
                 'label' => 'product_variant.price',
                 'constraints' => [
                     new NotBlank(groups: ['PriceRequired']),
-                    new GreaterThanOrEqual(0, groups: ['siganushka_product']),
+                    new GreaterThanOrEqual(0),
                 ],
                 'required' => false !== $options['label'],
                 'priority' => -10,
             ])
             ->add('stock', IntegerType::class, [
                 'label' => 'product_variant.stock',
-                'constraints' => new GreaterThanOrEqual(0, groups: ['siganushka_product']),
+                'constraints' => new GreaterThanOrEqual(0),
                 'required' => false,
                 'priority' => -20,
             ])
@@ -61,12 +57,12 @@ class ProductVariantType extends AbstractType
     {
         $resolver->setDefaults([
             'data_class' => $this->repository->getClassName(),
-            'validation_groups' => function (FormInterface $form): array {
+            'validation_groups' => static function (FormInterface $form) {
                 $data = $form->getData();
 
                 return $data instanceof AbstractProductVariant && $data->isEnabled()
-                    ? [...$this->validationGroups, 'PriceRequired']
-                    : $this->validationGroups;
+                    ? ['Default', 'PriceRequired']
+                    : ['Default'];
             },
         ]);
     }

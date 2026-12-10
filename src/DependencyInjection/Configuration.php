@@ -45,14 +45,6 @@ class Configuration implements ConfigurationInterface
             ;
         }
 
-        $rootNode->children()
-            ->arrayNode('validation_groups')
-                ->info('Validation groups used by the built-in forms. Override to replace the default validation.')
-                ->scalarPrototype()->cannotBeEmpty()->end()
-                ->defaultValue(['Default', 'siganushka_product'])
-            ->end()
-        ;
-
         return $treeBuilder;
     }
 }

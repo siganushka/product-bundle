@@ -79,7 +79,7 @@ class ProductOptionValuesCollectionTypeTest extends TypeTestCase
 
         return [
             new ProductOptionValuesCollectionType(),
-            new ProductOptionValueType($repository, ['siganushka_product']),
+            new ProductOptionValueType($repository),
             new MediaType($mediaTransformer),
         ];
     }

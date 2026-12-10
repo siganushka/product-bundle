@@ -36,7 +36,6 @@ class ConfigurationTest extends TestCase
             'product_option_class' => TestProductOption::class,
             'product_option_value_class' => TestProductOptionValue::class,
             'product_variant_class' => TestProductVariant::class,
-            'validation_groups' => ['Default', 'siganushka_product'],
         ];
 
         $processedConfig = $this->processor->processConfiguration($this->configuration, [$config]);

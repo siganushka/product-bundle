@@ -7,7 +7,6 @@ namespace Siganushka\ProductBundle\Form;
 use Siganushka\MediaBundle\Form\Type\MediaType;
 use Siganushka\ProductBundle\Form\DataTransformer\ProductOptionValuesToStringTransformer;
 use Siganushka\ProductBundle\Repository\ProductOptionValueRepository;
-use Symfony\Component\DependencyInjection\Attribute\Autowire;
 use Symfony\Component\Form\AbstractType;
 use Symfony\Component\Form\Extension\Core\Type\TextType;
 use Symfony\Component\Form\FormBuilderInterface;
@@ -17,10 +16,7 @@ use Symfony\Component\Validator\Constraints\Regex;
 
 class ProductOptionValueType extends AbstractType
 {
-    public function __construct(
-        private readonly ProductOptionValueRepository $repository,
-        #[Autowire('%siganushka_product.validation_groups%')]
-        private readonly array $validationGroups)
+    public function __construct(private readonly ProductOptionValueRepository $repository)
     {
     }
 
@@ -38,12 +34,11 @@ class ProductOptionValueType extends AbstractType
             ->add('name', TextType::class, [
                 'label' => 'product_option_value.name',
                 'constraints' => [
-                    new NotBlank(groups: ['siganushka_product']),
+                    new NotBlank(),
                     new Regex(
                         pattern: '/'.preg_quote(ProductOptionValuesToStringTransformer::DEFAULT_SEPARATOR).'/',
                         message: 'This value cannot contain special characters.',
                         match: false,
-                        groups: ['siganushka_product'],
                     ),
                 ],
                 'priority' => -10,
@@ -55,7 +50,6 @@ class ProductOptionValueType extends AbstractType
     {
         $resolver->setDefaults([
             'data_class' => $this->repository->getClassName(),
-            'validation_groups' => $this->validationGroups,
         ]);
     }
 }

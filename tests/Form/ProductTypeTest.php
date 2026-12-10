@@ -544,12 +544,12 @@ class ProductTypeTest extends TypeTestCase
         );
 
         return [
-            new ProductType($productRepository, new ProductVariantSynchronizer($variantRepository), ['siganushka_product']),
+            new ProductType($productRepository, new ProductVariantSynchronizer($variantRepository)),
             new ProductOptionCollectionType(),
-            new ProductOptionType($optionRepository, ['siganushka_product']),
+            new ProductOptionType($optionRepository),
             new ProductOptionValuesTextType(new ProductOptionValuesToStringTransformer($optionValueRepository)),
-            new ProductVariantCollectionType(['siganushka_product']),
-            new ProductVariantType($variantRepository, ['siganushka_product']),
+            new ProductVariantCollectionType(),
+            new ProductVariantType($variantRepository),
             new MediaType($mediaTransformer),
         ];
     }

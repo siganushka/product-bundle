@@ -94,7 +94,7 @@ class ProductVariantTypeTest extends TypeTestCase
         $repository->method('getClassName')->willReturn(TestProductVariant::class);
 
         return [
-            new ProductVariantType($repository, ['siganushka_product']),
+            new ProductVariantType($repository),
         ];
     }
 
