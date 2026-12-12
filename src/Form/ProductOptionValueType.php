@@ -36,7 +36,7 @@ class ProductOptionValueType extends AbstractType
                 'constraints' => [
                     new NotBlank(),
                     new Regex(
-                        pattern: '/'.preg_quote(ProductOptionValuesToStringTransformer::DEFAULT_SEPARATOR).'/',
+                        pattern: '/'.preg_quote(ProductOptionValuesToStringTransformer::DEFAULT_SEPARATOR, '/').'/',
                         message: 'This value cannot contain special characters.',
                         match: false,
                     ),

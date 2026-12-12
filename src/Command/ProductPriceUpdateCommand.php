@@ -17,22 +17,20 @@ use Symfony\Component\Console\Output\OutputInterface;
 #[AsCommand('siganushka:product:price-update', 'Update the lowest and highest prices for a product based on its product variants.')]
 class ProductPriceUpdateCommand extends Command
 {
-    private readonly ProductRepository $repository;
-
-    public function __construct(private readonly EntityManagerInterface $entityManager)
-    {
-        $repository = $entityManager->getRepository(AbstractProduct::class);
-        \assert($repository instanceof ProductRepository);
-
-        $this->repository = $repository;
-
+    /**
+     * @param ProductRepository<AbstractProduct> $repository
+     */
+    public function __construct(
+        private readonly EntityManagerInterface $entityManager,
+        private readonly ProductRepository $repository,
+    ) {
         parent::__construct();
     }
 
     protected function configure(): void
     {
         $this
-            ->addArgument('product-id', InputArgument::OPTIONAL, 'Update specified products.')
+            ->addArgument('product-id', InputArgument::OPTIONAL, 'Update specified product.')
             ->addOption('all', null, InputOption::VALUE_NONE, 'Update all products.')
         ;
     }
@@ -47,17 +45,27 @@ class ProductPriceUpdateCommand extends Command
 
                 return Command::FAILURE;
             }
+
+            $total = \count($products);
         } elseif ($input->getOption('all')) {
-            $products = $this->repository->findAll();
+            $total = (int) $this->repository->createQueryBuilder('p')
+                ->select('COUNT(p.id)')
+                ->getQuery()
+                ->getSingleScalarResult()
+            ;
+
+            /** @var iterable<AbstractProduct> $products */
+            $products = $this->repository->createQueryBuilder('p')
+                ->getQuery()
+                ->toIterable()
+            ;
         } else {
             $output->writeln('<error>You can either specify a product id or use the --all option to update all products.</error>');
 
             return Command::INVALID;
         }
 
-        $total = \count($products);
         $successfully = 0;
-
         $batchSize = 100;
         $classMetadata = $this->entityManager->getClassMetadata(AbstractProduct::class);
 
@@ -76,18 +84,11 @@ class ProductPriceUpdateCommand extends Command
 
             $output->writeln(\sprintf('%s processing...', $message));
 
-            $prices = [];
-            foreach ($product->getVariants() as $variant) {
-                if ($variant->isEnabled() && null !== $variant->getPrice()) {
-                    $prices[] = $variant->getPrice();
-                }
-            }
-
-            $product->setLowestPrice($prices ? min($prices) : null);
-            $product->setHighestPrice($prices ? max($prices) : null);
+            $product->recalculatePriceRange();
 
             if (($successfully % $batchSize) === 0) {
                 $this->entityManager->flush();
+                $this->entityManager->clear();
             }
         }
 

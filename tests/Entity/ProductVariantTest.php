@@ -62,15 +62,15 @@ class ProductVariantTest extends TestCase
         static::assertNull($variant->getStock());
     }
 
-    public function testResetName(): void
+    public function testRefreshName(): void
     {
         $value = new TestProductOptionValue('red', 'Red');
         $variant = new TestProductVariant(ProductVariantChoice::create($value));
 
         $value->setName('Crimson');
 
-        // 清除已生成的名称缓存后按新的选项值重新计算
-        $variant->resetName();
+        // 显式刷新名称按新的选项值重新计算
+        $variant->refreshName();
         static::assertSame('Crimson', $variant->getName());
     }
 }

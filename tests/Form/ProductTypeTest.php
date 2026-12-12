@@ -362,7 +362,7 @@ class ProductTypeTest extends TypeTestCase
             iterator_to_array($form->get('variants')->getErrors())
         );
 
-        static::assertContains('At least one product variants has to be enabled.', $messages);
+        static::assertContains('At least one product variant has to be enabled.', $messages);
     }
 
     public function testSubmitWithMalformedVariantsPayload(): void

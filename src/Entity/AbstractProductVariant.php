@@ -20,7 +20,6 @@ use Siganushka\ProductBundle\Repository\ProductVariantRepository;
  */
 #[ORM\MappedSuperclass(repositoryClass: ProductVariantRepository::class)]
 #[ORM\UniqueConstraint(columns: ['product_id', 'code'])]
-#[ORM\HasLifecycleCallbacks]
 abstract class AbstractProductVariant implements EnableInterface, TimestampableInterface
 {
     use EnableTrait;
@@ -97,15 +96,14 @@ abstract class AbstractProductVariant implements EnableInterface, TimestampableI
         return $this->code;
     }
 
-    #[ORM\PreFlush]
     public function getName(): ?string
     {
-        return $this->name ??= ProductVariantChoice::create(...$this->optionValues)->name;
+        return $this->name;
     }
 
-    public function resetName(): static
+    public function refreshName(): static
     {
-        $this->name = null;
+        $this->name = ProductVariantChoice::create(...$this->optionValues)->name;
 
         return $this;
     }

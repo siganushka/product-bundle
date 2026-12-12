@@ -3,10 +3,10 @@
 declare(strict_types=1);
 
 return [
-    'product.img' => 'Prodcut Image',
+    'product.img' => 'Product Image',
     'product.name' => 'Product Name',
     'product.summary' => 'Product Summary',
-    'product.options' => 'Prodcut Options',
+    'product.options' => 'Product Options',
     'product.variants' => 'Variants',
     'product.min_limit' => 'Min Limit',
     'product.max_limit' => 'Max Limit',

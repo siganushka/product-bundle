@@ -41,7 +41,7 @@ class ProductVariantCollectionType extends AbstractType
         $enabled = $value->filter(static fn (AbstractProductVariant $item) => $item->isEnabled());
         if (0 === $enabled->count()) {
             $context
-                ->buildViolation('At least one product variants has to be enabled.')
+                ->buildViolation('At least one product variant has to be enabled.')
                 ->addViolation()
             ;
         }

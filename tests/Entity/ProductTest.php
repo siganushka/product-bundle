@@ -106,6 +106,33 @@ class ProductTest extends TestCase
         static::assertSame($other, $otherVariant->getProduct());
     }
 
+    public function testRecalculatePriceRange(): void
+    {
+        $product = new TestProduct();
+
+        $v1 = (new TestProductVariant($this->createChoice('a', 'A')))->setPrice(100);
+        $v2 = (new TestProductVariant($this->createChoice('b', 'B')))->setPrice(300);
+        $v3 = (new TestProductVariant($this->createChoice('c', 'C')))->setPrice(50)->setEnabled(false);
+
+        $product->addVariant($v1)->addVariant($v2)->addVariant($v3);
+
+        $product->recalculatePriceRange();
+        static::assertSame(100, $product->getLowestPrice());
+        static::assertSame(300, $product->getHighestPrice());
+
+        // 通过回调过滤掉指定变体
+        $product->recalculatePriceRange(static fn (TestProductVariant $variant): bool => 'b' !== $variant->getCode());
+        static::assertSame(100, $product->getLowestPrice());
+        static::assertSame(100, $product->getHighestPrice());
+
+        // 全部禁用时价格区间置为 null
+        $v1->setEnabled(false);
+        $v2->setEnabled(false);
+        $product->recalculatePriceRange();
+        static::assertNull($product->getLowestPrice());
+        static::assertNull($product->getHighestPrice());
+    }
+
     private function createChoice(string $code, string $name): ProductVariantChoice
     {
         return ProductVariantChoice::create(new TestProductOptionValue($code, $name));

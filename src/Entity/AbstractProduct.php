@@ -168,6 +168,28 @@ abstract class AbstractProduct implements TimestampableInterface
     }
 
     /**
+     * @param (callable(TVariant): bool)|null $filter
+     */
+    public function recalculatePriceRange(?callable $filter = null): static
+    {
+        $prices = [];
+        foreach ($this->variants as $variant) {
+            if ($filter && !$filter($variant)) {
+                continue;
+            }
+
+            if ($variant->isEnabled() && null !== $variant->getPrice()) {
+                $prices[] = $variant->getPrice();
+            }
+        }
+
+        $this->lowestPrice = $prices ? min($prices) : null;
+        $this->highestPrice = $prices ? max($prices) : null;
+
+        return $this;
+    }
+
+    /**
      * @return Collection<int, TOption>
      */
     public function getOptions(): Collection

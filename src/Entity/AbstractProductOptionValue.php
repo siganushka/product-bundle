@@ -57,7 +57,12 @@ abstract class AbstractProductOptionValue implements TimestampableInterface
      */
     public function __construct(?string $code = null, ?string $name = null, ?MediaInterface $img = null)
     {
-        $this->code = $code ?? base_convert((string) random_int(0, 36 ** 7 - 1), 10, 36);
+        $code ??= str_pad(base_convert((string) random_int(0, 36 ** 7 - 1), 10, 36), 7, '0', \STR_PAD_LEFT);
+        if ('' === $code || str_contains($code, '-')) {
+            throw new \InvalidArgumentException(\sprintf('The option value code "%s" cannot be empty or contain "-".', $code));
+        }
+
+        $this->code = $code;
         $this->name = $name;
         $this->img = $img;
         $this->variants = new ArrayCollection();
@@ -100,7 +105,7 @@ abstract class AbstractProductOptionValue implements TimestampableInterface
     {
         $this->name = $name;
         foreach ($this->variants as $variant) {
-            $variant->resetName();
+            $variant->refreshName();
         }
 
         return $this;

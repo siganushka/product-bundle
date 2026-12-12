@@ -53,20 +53,7 @@ class ProductPriceUpdateListener
                 continue;
             }
 
-            $prices = [];
-            foreach ($product->getVariants() as $variant) {
-                // Variants scheduled for deletion no longer contribute to the price range.
-                if ($uow->isScheduledForDelete($variant)) {
-                    continue;
-                }
-
-                if ($variant->isEnabled() && null !== $variant->getPrice()) {
-                    $prices[] = $variant->getPrice();
-                }
-            }
-
-            $product->setLowestPrice($prices ? min($prices) : null);
-            $product->setHighestPrice($prices ? max($prices) : null);
+            $product->recalculatePriceRange(static fn (AbstractProductVariant $variant): bool => !$uow->isScheduledForDelete($variant));
 
             $uow->recomputeSingleEntityChangeSet($em->getClassMetadata($product::class), $product);
         }

@@ -17,6 +17,7 @@ class ProductOptionValueTest extends TestCase
     public function testAll(): void
     {
         $entity = new TestProductOptionValue(name: 'foo');
+        static::assertSame(7, \strlen($entity->getCode()));
         static::assertSame('foo', $entity->getName());
         static::assertNull($entity->getOption());
         static::assertNull($entity->getImg());
@@ -101,5 +102,17 @@ class ProductOptionValueTest extends TestCase
         static::assertSame('red', $clone->getCode());
         static::assertNotSame($value->getVariants(), $clone->getVariants());
         static::assertCount(0, $clone->getVariants());
+    }
+
+    public function testInvalidCodeThrowsException(): void
+    {
+        $this->expectException(\InvalidArgumentException::class);
+        new TestProductOptionValue(code: 'red-blue', name: 'Red');
+    }
+
+    public function testEmptyCodeThrowsException(): void
+    {
+        $this->expectException(\InvalidArgumentException::class);
+        new TestProductOptionValue(code: '', name: 'Red');
     }
 }
