@@ -6,6 +6,7 @@ namespace Siganushka\ProductBundle\Controller;
 
 use Doctrine\ORM\EntityManagerInterface;
 use Knp\Component\Pager\PaginatorInterface;
+use Siganushka\GenericBundle\Dto\PageQueryDto;
 use Siganushka\ProductBundle\Dto\ProductQueryDto;
 use Siganushka\ProductBundle\Entity\AbstractProduct;
 use Siganushka\ProductBundle\Form\ProductType;
@@ -21,10 +22,10 @@ class ProductController extends AbstractController
     {
     }
 
-    public function getCollection(PaginatorInterface $paginator, #[MapQueryString] ProductQueryDto $dto): Response
+    public function getCollection(PaginatorInterface $paginator, PageQueryDto $page, #[MapQueryString] ProductQueryDto $dto): Response
     {
         $qb = $this->repository->createQueryBuilderFromDto('p', $dto);
-        $pagination = $paginator->paginate($qb);
+        $pagination = $paginator->paginate($qb, $page->page, $page->size);
 
         return $this->json($pagination, context: [
             'groups' => ['product.collection'],

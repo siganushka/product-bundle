@@ -9,6 +9,7 @@ use Doctrine\ORM\QueryBuilder;
 use Knp\Component\Pager\Pagination\PaginationInterface;
 use Knp\Component\Pager\PaginatorInterface;
 use PHPUnit\Framework\TestCase;
+use Siganushka\GenericBundle\Dto\PageQueryDto;
 use Siganushka\ProductBundle\Controller\ProductController;
 use Siganushka\ProductBundle\Dto\ProductQueryDto;
 use Siganushka\ProductBundle\Form\ProductType;
@@ -40,7 +41,7 @@ class ProductControllerTest extends TestCase
         $paginator = $this->createMock(PaginatorInterface::class);
         $paginator->expects(static::once())
             ->method('paginate')
-            ->with($qb)
+            ->with($qb, 2, 20)
             ->willReturn($pagination)
         ;
 
@@ -52,7 +53,7 @@ class ProductControllerTest extends TestCase
         ;
 
         $controller = $this->createController($repository, serializer: $serializer);
-        $response = $controller->getCollection($paginator, $dto);
+        $response = $controller->getCollection($paginator, new PageQueryDto(2, 20), $dto);
 
         static::assertInstanceOf(JsonResponse::class, $response);
         static::assertSame(Response::HTTP_OK, $response->getStatusCode());
