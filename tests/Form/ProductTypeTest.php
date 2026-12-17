@@ -512,6 +512,37 @@ class ProductTypeTest extends TypeTestCase
         );
     }
 
+    public function testSubmitWithInvalidMaxLimitWithoutMinLimitIsInvalid(): void
+    {
+        $form = $this->factory->create(ProductType::class);
+        $form->submit([
+            'img' => 'media-hash',
+            'name' => 'T-Shirt',
+            'options' => [],
+            'variants' => [['price' => '100', 'stock' => '5']],
+            'minLimit' => null,
+            'maxLimit' => '0',
+        ]);
+
+        static::assertTrue($form->isSynchronized());
+        static::assertFalse($form->isValid());
+        static::assertGreaterThan(0, $form->get('maxLimit')->getErrors()->count());
+    }
+
+    public function testSubmitWithValidationGroupsDisabledSkipsChildValidation(): void
+    {
+        $form = $this->factory->create(ProductType::class, null, ['validation_groups' => false]);
+        $form->submit([
+            'options' => [['name' => 'Color', 'values' => 'Red,Blue']],
+            'variants' => [
+                ['enabled' => '1', 'price' => null, 'stock' => '-5'],
+            ],
+        ]);
+
+        static::assertTrue($form->isSynchronized());
+        static::assertTrue($form->isValid());
+    }
+
     protected function getTypes(): array
     {
         $productRepository = $this->createMock(ProductRepository::class);

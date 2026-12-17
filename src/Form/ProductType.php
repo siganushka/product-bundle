@@ -65,10 +65,13 @@ class ProductType extends AbstractType
             ])
             ->add('maxLimit', IntegerType::class, [
                 'label' => 'product.max_limit',
-                'constraints' => new GreaterThanOrEqual(
-                    propertyPath: 'parent.all[minLimit].data',
-                    message: 'This value should be greater than or equal to min limit.',
-                ),
+                'constraints' => [
+                    new GreaterThanOrEqual(1),
+                    new GreaterThanOrEqual(
+                        propertyPath: 'parent.all[minLimit].data',
+                        message: 'This value should be greater than or equal to min limit.',
+                    ),
+                ],
                 'required' => false,
                 'priority' => -50,
             ])
