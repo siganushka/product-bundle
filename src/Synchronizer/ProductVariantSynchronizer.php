@@ -45,7 +45,7 @@ class ProductVariantSynchronizer
             unset($existing[$choice->code]);
 
             if (null === $variant) {
-                $added[] = $variant = $this->repository->createNew($choice);
+                $added[] = $variant = $this->repository->createNew($choice)->setEnabled(false);
             }
 
             $product->addVariant($variant);

@@ -51,7 +51,7 @@ class ProductTypeTest extends TypeTestCase
         $variant = $variants->first();
         static::assertInstanceOf(TestProductVariant::class, $variant);
         static::assertSame('default', $variant->getCode());
-        // 单变体没有启用开关，同步器直接创建为启用状态
+        // 单变体没有启用开关，表单创建时补出的行默认启用
         static::assertTrue($variant->isEnabled());
     }
 
@@ -183,6 +183,9 @@ class ProductTypeTest extends TypeTestCase
             spl_object_id($currentVariants[2]),
             array_map(spl_object_id(...), $previousVariants)
         );
+
+        // 提交阶段补出的变体未配置，启用状态以提交数据为准
+        static::assertTrue($currentVariants[2]->isEnabled());
     }
 
     public function testBuildFormReconcilesVariantsWithOptions(): void

@@ -80,7 +80,13 @@ class ProductType extends AbstractType
                 $event->setData($data = $this->repository->createNew());
             }
 
-            $this->synchronizer->synchronize($data, $data->getOptions());
+            [$added] = $this->synchronizer->synchronize($data, $data->getOptions());
+
+            // Materialized variants are unconfigured by default, but the rows rendered
+            // by this form must default to enabled so users only have to fill in the price.
+            foreach ($added as $variant) {
+                $variant->setEnabled(true);
+            }
         });
 
         $builder->get('variants')->addEventListener(FormEvents::PRE_SUBMIT, static function (FormEvent $event): void {
@@ -107,6 +113,7 @@ class ProductType extends AbstractType
             $options = $event->getData();
 
             if ($form && $product instanceof AbstractProduct && is_iterable($options)) {
+                // Rows materialized at submit time have no submitted data, so they stay unconfigured.
                 $this->synchronizer->synchronize($product, $options);
                 $form->get('variants')->setData($product->getVariants());
             }

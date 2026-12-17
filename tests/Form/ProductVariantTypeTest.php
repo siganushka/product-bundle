@@ -24,6 +24,16 @@ class ProductVariantTypeTest extends TypeTestCase
         static::assertFalse($form->get('stock')->getConfig()->getOption('required'));
     }
 
+    public function testBuildFormWithoutOptionValuesEnablesVariant(): void
+    {
+        $variant = (new TestProductVariant())->setEnabled(false);
+
+        $this->factory->create(ProductVariantType::class, $variant);
+
+        // 无启用开关的变体无法在表单中切换，渲染时始终启用
+        static::assertTrue($variant->isEnabled());
+    }
+
     public function testBuildFormWithoutData(): void
     {
         $form = $this->factory->create(ProductVariantType::class);

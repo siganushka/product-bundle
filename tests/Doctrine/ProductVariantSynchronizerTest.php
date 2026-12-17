@@ -27,7 +27,8 @@ class ProductVariantSynchronizerTest extends TestCase
 
         $default = $product->getVariants()->first();
         static::assertInstanceOf(TestProductVariant::class, $default);
-        static::assertTrue($default->isEnabled());
+        // 新建的变体默认未配置（禁用），由调用方决定是否启用
+        static::assertFalse($default->isEnabled());
     }
 
     public function testReplaceDefaultVariantWhenOptionWithValuesIsAdded(): void
@@ -45,7 +46,7 @@ class ProductVariantSynchronizerTest extends TestCase
         static::assertCount(2, $added);
         static::assertSame(['default'], $this->codes($removed));
         static::assertSame(['red', 'blue'], $this->codes($product->getVariants()));
-        static::assertTrue($this->allEnabled($product));
+        static::assertTrue($this->allDisabled($product));
     }
 
     public function testKeepDefaultVariantWhenOptionWithoutValuesIsAdded(): void
@@ -80,7 +81,7 @@ class ProductVariantSynchronizerTest extends TestCase
         static::assertCount(4, $added);
         static::assertSame(['red', 'blue'], $this->codes($removed));
         static::assertSame(['red-s', 'm-red', 'blue-s', 'blue-m'], $this->codes($product->getVariants()));
-        static::assertTrue($this->allEnabled($product));
+        static::assertTrue($this->allDisabled($product));
     }
 
     public function testAddValueOnlyCreatesMissingVariant(): void
@@ -103,7 +104,7 @@ class ProductVariantSynchronizerTest extends TestCase
         static::assertTrue($red->isEnabled());
 
         $green = $this->variantOf($product, 'green');
-        static::assertTrue($green->isEnabled());
+        static::assertFalse($green->isEnabled());
     }
 
     public function testKeepEnabledStateOfExistingVariants(): void
@@ -148,7 +149,7 @@ class ProductVariantSynchronizerTest extends TestCase
         static::assertCount(2, $added);
         static::assertSame(['red-s', 'm-red', 'blue-s', 'blue-m'], $this->codes($removed));
         static::assertSame(['red', 'blue'], $this->codes($product->getVariants()));
-        static::assertTrue($this->allEnabled($product));
+        static::assertTrue($this->allDisabled($product));
     }
 
     public function testRemoveAllValuesFallsBackToDefaultVariant(): void
@@ -167,7 +168,8 @@ class ProductVariantSynchronizerTest extends TestCase
 
         $default = $product->getVariants()->first();
         static::assertInstanceOf(TestProductVariant::class, $default);
-        static::assertTrue($default->isEnabled());
+        // 新建的变体默认未配置（禁用），由调用方决定是否启用
+        static::assertFalse($default->isEnabled());
     }
 
     public function testSynchronizeIsIdempotent(): void
@@ -246,10 +248,10 @@ class ProductVariantSynchronizerTest extends TestCase
         return $codes;
     }
 
-    private function allEnabled(TestProduct $product): bool
+    private function allDisabled(TestProduct $product): bool
     {
         foreach ($product->getVariants() as $variant) {
-            if (!$variant->isEnabled()) {
+            if ($variant->isEnabled()) {
                 return false;
             }
         }

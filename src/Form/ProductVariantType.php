@@ -47,9 +47,18 @@ class ProductVariantType extends AbstractType
 
         $builder->addEventListener(FormEvents::PRE_SET_DATA, function (FormEvent $event) use ($options) {
             $data = $event->getData();
-            if ($data instanceof AbstractProductVariant && \count($data->getOptionValues())) {
-                $this->addCombinedFields($event->getForm(), $options['label']);
+            if (!$data instanceof AbstractProductVariant) {
+                return;
             }
+
+            if (\count($data->getOptionValues())) {
+                $this->addCombinedFields($event->getForm(), $options['label']);
+
+                return;
+            }
+
+            // Variants without option values have no enable switch, so they are always enabled.
+            $data->setEnabled(true);
         });
     }
 
