@@ -6,6 +6,7 @@ namespace Siganushka\ProductBundle\Tests\Form\DataTransformer;
 
 use Doctrine\Common\Collections\ArrayCollection;
 use PHPUnit\Framework\TestCase;
+use Siganushka\ProductBundle\Entity\AbstractProductOptionValue;
 use Siganushka\ProductBundle\Form\DataTransformer\ProductOptionValuesToStringTransformer;
 use Siganushka\ProductBundle\Repository\ProductOptionValueRepository;
 use Siganushka\ProductBundle\Tests\Fixtures\TestProductOptionValue;
@@ -43,6 +44,14 @@ class ProductOptionValuesToStringTransformerTest extends TestCase
         static::assertSame('a', $values[0]->getName());
         static::assertSame('b', $values[1]->getName());
         static::assertSame('c', $values[2]->getName());
+
+        // 字符串 "0" 必须保留并重置连续索引
+        $values = $transformer->reverseTransform(' 0 /  / 1 / 2 ');
+        static::assertSame([0, 1, 2], array_keys($values));
+        static::assertSame(['0', '1', '2'], array_map(
+            static fn (AbstractProductOptionValue $item) => $item->getName(),
+            $values
+        ));
     }
 
     public function testTansformNull(): void

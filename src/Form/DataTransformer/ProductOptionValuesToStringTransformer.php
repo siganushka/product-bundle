@@ -61,7 +61,7 @@ class ProductOptionValuesToStringTransformer implements DataTransformerInterface
 
         $names = explode($this->separator, $value);
         $names = array_map('trim', $names);
-        $names = array_filter($names);
+        $names = array_values(array_filter($names, static fn (string $name): bool => '' !== $name));
 
         return array_map(fn (string $name) => $this->repository->createNew(name: $name), $names);
     }
