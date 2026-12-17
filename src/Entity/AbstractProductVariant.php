@@ -101,6 +101,13 @@ abstract class AbstractProductVariant implements EnableInterface, TimestampableI
         return $this->name;
     }
 
+    public function setName(?string $name): static
+    {
+        $this->name = $name;
+
+        return $this;
+    }
+
     public function refreshName(): static
     {
         $this->name = ProductVariantChoice::create(...$this->optionValues)->name;

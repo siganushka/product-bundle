@@ -188,6 +188,27 @@ class ProductVariantSynchronizerTest extends TestCase
         );
     }
 
+    public function testSynchronizeUpdatesVariantNamesWhenOptionsReordered(): void
+    {
+        [$product, $color, $size] = $this->createProductWithOptions(colors: ['red', 'blue'], sizes: ['s', 'm']);
+        $this->synchronize($product);
+
+        static::assertSame(['Red/S', 'Red/M', 'Blue/S', 'Blue/M'], array_map(
+            static fn (AbstractProductVariant $variant) => $variant->getName(),
+            $product->getVariants()->toArray()
+        ));
+
+        // 调整选项顺序为 [Size, Color]，复用已有变体但同步更新名称与顺序
+        [$added, $removed] = $this->createSynchronizer()->synchronize($product, [$size, $color]);
+
+        static::assertCount(0, $added);
+        static::assertCount(0, $removed);
+        static::assertSame(['S/Red', 'S/Blue', 'M/Red', 'M/Blue'], array_map(
+            static fn (AbstractProductVariant $variant) => $variant->getName(),
+            $product->getVariants()->toArray()
+        ));
+    }
+
     /**
      * @return array{array<int, AbstractProductVariant>, array<int, AbstractProductVariant>}
      */

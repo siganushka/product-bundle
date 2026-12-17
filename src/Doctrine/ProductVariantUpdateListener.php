@@ -9,6 +9,7 @@ use Doctrine\ORM\PersistentCollection;
 use Siganushka\ProductBundle\Entity\AbstractProduct;
 use Siganushka\ProductBundle\Entity\AbstractProductOption;
 use Siganushka\ProductBundle\Entity\AbstractProductOptionValue;
+use Siganushka\ProductBundle\Entity\AbstractProductVariant;
 use Siganushka\ProductBundle\Synchronizer\ProductVariantSynchronizer;
 
 /**
@@ -28,7 +29,10 @@ class ProductVariantUpdateListener
 
         $pendingEntities = array_merge(
             $uow->getScheduledEntityInsertions(),
-            $uow->getScheduledEntityUpdates(),
+            array_filter(
+                $uow->getScheduledEntityUpdates(),
+                static fn (object $entity): bool => !$entity instanceof AbstractProduct,
+            ),
             $uow->getScheduledEntityDeletions(),
             $uow->getScheduledCollectionUpdates(),
             $uow->getScheduledCollectionDeletions(),
@@ -56,6 +60,12 @@ class ProductVariantUpdateListener
                 continue;
             }
 
+            /** @var \SplObjectStorage<AbstractProductVariant, string|null> */
+            $previousNames = new \SplObjectStorage();
+            foreach ($product->getVariants() as $variant) {
+                $previousNames->offsetSet($variant, $variant->getName());
+            }
+
             [$added, $removed] = $this->synchronizer->synchronize($product, $product->getOptions());
 
             foreach ($added as $variant) {
@@ -63,6 +73,15 @@ class ProductVariantUpdateListener
                 // Change sets were computed before this listener runs, so new
                 // insertions must be computed explicitly to be flushed.
                 $uow->computeChangeSet($em->getClassMetadata($variant::class), $variant);
+            }
+
+            foreach ($product->getVariants() as $variant) {
+                if ($previousNames->offsetExists($variant)
+                    && $previousNames->offsetGet($variant) !== $variant->getName()
+                    && $em->contains($variant)
+                    && !$uow->isScheduledForInsert($variant)) {
+                    $uow->recomputeSingleEntityChangeSet($em->getClassMetadata($variant::class), $variant);
+                }
             }
 
             foreach ($removed as $variant) {

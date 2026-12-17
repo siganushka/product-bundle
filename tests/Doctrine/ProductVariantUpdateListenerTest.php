@@ -151,6 +151,48 @@ class ProductVariantUpdateListenerTest extends TestCase
         $this->createListener()->onFlush(new OnFlushEventArgs($em));
     }
 
+    public function testIgnorePendingProductScalarUpdates(): void
+    {
+        $product = new TestProduct('T-Shirt');
+
+        $uow = $this->createMock(UnitOfWork::class);
+        $uow->method('getScheduledEntityUpdates')->willReturn([$product]);
+
+        $em = $this->createEntityManager($uow);
+        $em->expects(static::never())->method('persist');
+        $em->expects(static::never())->method('remove');
+
+        $this->createListener()->onFlush(new OnFlushEventArgs($em));
+        static::assertCount(0, $product->getVariants());
+    }
+
+    public function testRecomputeChangeSetWhenExistingVariantNameChanges(): void
+    {
+        $color = new TestProductOption('Color');
+        $red = new TestProductOptionValue('red', 'Red');
+        $color->addValue($red);
+
+        $product = new TestProduct('T-Shirt');
+        $product->addOption($color);
+        $this->synchronize($product);
+
+        $variant = $this->variantOf($product, 'red');
+        // 模拟未通过反向集合刷新的历史名称，flush 同步时应更新并重算变更集
+        $variant->setName('OldName');
+
+        $uow = $this->createMock(UnitOfWork::class);
+        $uow->method('getScheduledEntityUpdates')->willReturn([$red]);
+        $uow->expects(static::once())->method('recomputeSingleEntityChangeSet');
+
+        $em = $this->createEntityManager($uow);
+        $em->expects(static::never())->method('persist');
+        $em->expects(static::never())->method('remove');
+
+        $this->createListener()->onFlush(new OnFlushEventArgs($em));
+
+        static::assertSame('Red', $variant->getName());
+    }
+
     public function testSkipProductScheduledForDeletion(): void
     {
         $product = new TestProduct('T-Shirt');
