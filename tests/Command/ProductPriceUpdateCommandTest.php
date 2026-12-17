@@ -96,17 +96,42 @@ class ProductPriceUpdateCommandTest extends TestCase
         $countQb->expects(static::once())->method('select')->with('COUNT(p.id)')->willReturnSelf();
         $countQb->expects(static::once())->method('getQuery')->willReturn($countQuery);
 
-        $iterQuery = $this->createMock(Query::class);
-        $iterQuery->expects(static::once())->method('toIterable')->willReturn(new \ArrayIterator([$product1, $product2]));
+        $firstIdsQuery = $this->createMock(Query::class);
+        $firstIdsQuery->expects(static::once())->method('getSingleColumnResult')->willReturn([1, 2]);
 
-        $iterQb = $this->createMock(QueryBuilder::class);
-        $iterQb->expects(static::once())->method('getQuery')->willReturn($iterQuery);
+        $firstIdsQb = $this->createMock(QueryBuilder::class);
+        $firstIdsQb->expects(static::once())->method('select')->with('p.id')->willReturnSelf();
+        $firstIdsQb->expects(static::once())->method('orderBy')->with('p.id', 'ASC')->willReturnSelf();
+        $firstIdsQb->expects(static::once())->method('setMaxResults')->with(100)->willReturnSelf();
+        $firstIdsQb->expects(static::once())->method('getQuery')->willReturn($firstIdsQuery);
+
+        $productsQuery = $this->createMock(Query::class);
+        $productsQuery->expects(static::once())->method('getResult')->willReturn([$product1, $product2]);
+
+        $productsQb = $this->createMock(QueryBuilder::class);
+        $productsQb->expects(static::once())->method('leftJoin')->with('p.variants', 'v')->willReturnSelf();
+        $productsQb->expects(static::once())->method('addSelect')->with('v')->willReturnSelf();
+        $productsQb->expects(static::once())->method('where')->with('p.id IN (:ids)')->willReturnSelf();
+        $productsQb->expects(static::once())->method('setParameter')->with('ids', [1, 2])->willReturnSelf();
+        $productsQb->expects(static::once())->method('orderBy')->with('p.id', 'ASC')->willReturnSelf();
+        $productsQb->expects(static::once())->method('getQuery')->willReturn($productsQuery);
+
+        $secondIdsQuery = $this->createMock(Query::class);
+        $secondIdsQuery->expects(static::once())->method('getSingleColumnResult')->willReturn([]);
+
+        $secondIdsQb = $this->createMock(QueryBuilder::class);
+        $secondIdsQb->expects(static::once())->method('select')->with('p.id')->willReturnSelf();
+        $secondIdsQb->expects(static::once())->method('orderBy')->with('p.id', 'ASC')->willReturnSelf();
+        $secondIdsQb->expects(static::once())->method('setMaxResults')->with(100)->willReturnSelf();
+        $secondIdsQb->expects(static::once())->method('where')->with('p.id > :lastId')->willReturnSelf();
+        $secondIdsQb->expects(static::once())->method('setParameter')->with('lastId', 2)->willReturnSelf();
+        $secondIdsQb->expects(static::once())->method('getQuery')->willReturn($secondIdsQuery);
 
         $repository = $this->createMock(ProductRepository::class);
-        $repository->expects(static::exactly(2))
+        $repository->expects(static::exactly(4))
             ->method('createQueryBuilder')
             ->with('p')
-            ->willReturnOnConsecutiveCalls($countQb, $iterQb)
+            ->willReturnOnConsecutiveCalls($countQb, $firstIdsQb, $productsQb, $secondIdsQb)
         ;
 
         $em = $this->createMock(EntityManagerInterface::class);
@@ -124,6 +149,32 @@ class ProductPriceUpdateCommandTest extends TestCase
         static::assertSame(50, $product2->getHighestPrice());
         static::assertStringContainsString('[1/2] #1 processing...', $tester->getDisplay());
         static::assertStringContainsString('[2/2] #2 processing...', $tester->getDisplay());
+    }
+
+    public function testExecuteWithAllOptionWhenEmpty(): void
+    {
+        $countQuery = $this->createMock(Query::class);
+        $countQuery->expects(static::once())->method('getSingleScalarResult')->willReturn('0');
+
+        $countQb = $this->createMock(QueryBuilder::class);
+        $countQb->expects(static::once())->method('select')->with('COUNT(p.id)')->willReturnSelf();
+        $countQb->expects(static::once())->method('getQuery')->willReturn($countQuery);
+
+        $repository = $this->createMock(ProductRepository::class);
+        $repository->expects(static::once())
+            ->method('createQueryBuilder')
+            ->with('p')
+            ->willReturn($countQb)
+        ;
+
+        $em = $this->createMock(EntityManagerInterface::class);
+        $em->expects(static::never())->method('flush');
+        $em->expects(static::never())->method('clear');
+
+        $tester = new CommandTester(new ProductPriceUpdateCommand($em, $repository));
+        $statusCode = $tester->execute(['--all' => true]);
+
+        static::assertSame(Command::SUCCESS, $statusCode);
     }
 
     /**

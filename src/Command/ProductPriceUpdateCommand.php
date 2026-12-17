@@ -37,6 +37,7 @@ class ProductPriceUpdateCommand extends Command
 
     protected function execute(InputInterface $input, OutputInterface $output): int
     {
+        $batchSize = 100;
         $id = $input->getArgument('product-id');
         if (\is_string($id)) {
             $products = $this->repository->findBy(compact('id'));
@@ -47,6 +48,7 @@ class ProductPriceUpdateCommand extends Command
             }
 
             $total = \count($products);
+            $batches = [$products];
         } elseif ($input->getOption('all')) {
             $total = (int) $this->repository->createQueryBuilder('p')
                 ->select('COUNT(p.id)')
@@ -54,47 +56,86 @@ class ProductPriceUpdateCommand extends Command
                 ->getSingleScalarResult()
             ;
 
-            /** @var iterable<AbstractProduct> $products */
-            $products = $this->repository->createQueryBuilder('p')
-                ->getQuery()
-                ->toIterable()
-            ;
+            $batches = 0 === $total ? [] : $this->fetchProductBatches($batchSize);
         } else {
             $output->writeln('<error>You can either specify a product id or use the --all option to update all products.</error>');
 
             return Command::INVALID;
         }
 
-        $successfully = 0;
-        $batchSize = 100;
-        $classMetadata = $this->entityManager->getClassMetadata(AbstractProduct::class);
-
-        foreach ($products as $product) {
-            ++$successfully;
-
-            /** @var array<string, int|string> */
-            $identifiers = $classMetadata->getIdentifierValues($product);
-            $identifier = implode('-', $identifiers);
-
-            $message = \sprintf('[%d/%d] #%s',
-                $successfully,
-                $total,
-                $identifier,
-            );
-
-            $output->writeln(\sprintf('%s processing...', $message));
-
-            $product->recalculatePriceRange();
-
-            if (($successfully % $batchSize) === 0) {
-                $this->entityManager->flush();
-                $this->entityManager->clear();
-            }
+        if (0 === $total) {
+            return Command::SUCCESS;
         }
 
-        $this->entityManager->flush();
-        $this->entityManager->clear();
+        $successfully = 0;
+        $classMetadata = $this->entityManager->getClassMetadata(AbstractProduct::class);
+
+        foreach ($batches as $batch) {
+            foreach ($batch as $product) {
+                ++$successfully;
+
+                /** @var array<string, int|string> */
+                $identifiers = $classMetadata->getIdentifierValues($product);
+                $identifier = implode('-', $identifiers);
+
+                $message = \sprintf('[%d/%d] #%s',
+                    $successfully,
+                    $total,
+                    $identifier,
+                );
+
+                $output->writeln(\sprintf('%s processing...', $message));
+
+                $product->recalculatePriceRange();
+            }
+
+            $this->entityManager->flush();
+            $this->entityManager->clear();
+        }
 
         return Command::SUCCESS;
+    }
+
+    /**
+     * @return iterable<int, array<int, AbstractProduct>>
+     */
+    private function fetchProductBatches(int $batchSize): iterable
+    {
+        $lastId = null;
+        while (true) {
+            $idsQb = $this->repository->createQueryBuilder('p')
+                ->select('p.id')
+                ->orderBy('p.id', 'ASC')
+                ->setMaxResults($batchSize)
+            ;
+
+            if (null !== $lastId) {
+                $idsQb
+                    ->where('p.id > :lastId')
+                    ->setParameter('lastId', $lastId)
+                ;
+            }
+
+            /** @var list<int|string> $ids */
+            $ids = $idsQb->getQuery()->getSingleColumnResult();
+            if ([] === $ids) {
+                break;
+            }
+
+            $lastId = end($ids);
+
+            /** @var array<int, AbstractProduct> $products */
+            $products = $this->repository->createQueryBuilder('p')
+                ->leftJoin('p.variants', 'v')
+                ->addSelect('v')
+                ->where('p.id IN (:ids)')
+                ->setParameter('ids', $ids)
+                ->orderBy('p.id', 'ASC')
+                ->getQuery()
+                ->getResult()
+            ;
+
+            yield $products;
+        }
     }
 }
