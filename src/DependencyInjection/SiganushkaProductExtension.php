@@ -7,6 +7,7 @@ namespace Siganushka\ProductBundle\DependencyInjection;
 use Doctrine\ORM\Events;
 use Siganushka\ProductBundle\Doctrine\ProductPriceUpdateListener;
 use Siganushka\ProductBundle\Doctrine\ProductVariantUpdateListener;
+use Siganushka\ProductBundle\Form\Field\ProductVariantAutocompleteField;
 use Spatie\ImageOptimizer\OptimizerChainFactory;
 use Symfony\Component\Config\FileLocator;
 use Symfony\Component\DependencyInjection\ContainerBuilder;
@@ -14,6 +15,7 @@ use Symfony\Component\DependencyInjection\Extension\Extension;
 use Symfony\Component\DependencyInjection\Extension\PrependExtensionInterface;
 use Symfony\Component\DependencyInjection\Loader\PhpFileLoader;
 use Symfony\Component\Validator\Constraints\Image;
+use Symfony\UX\Autocomplete\Form\BaseEntityAutocompleteType;
 
 class SiganushkaProductExtension extends Extension implements PrependExtensionInterface
 {
@@ -39,6 +41,10 @@ class SiganushkaProductExtension extends Extension implements PrependExtensionIn
         $container->findDefinition(ProductPriceUpdateListener::class)
             ->addTag('doctrine.event_listener', ['event' => Events::onFlush])
         ;
+
+        if (!class_exists(BaseEntityAutocompleteType::class)) {
+            $container->removeDefinition(ProductVariantAutocompleteField::class);
+        }
     }
 
     public function prepend(ContainerBuilder $container): void
