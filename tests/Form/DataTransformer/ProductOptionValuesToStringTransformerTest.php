@@ -14,7 +14,7 @@ use Symfony\Component\Form\Exception\TransformationFailedException;
 
 class ProductOptionValuesToStringTransformerTest extends TestCase
 {
-    public function testTansform(): void
+    public function testTransform(): void
     {
         $values = [
             new TestProductOptionValue('1', 'AAA'),
@@ -54,19 +54,19 @@ class ProductOptionValuesToStringTransformerTest extends TestCase
         ));
     }
 
-    public function testTansformNull(): void
+    public function testTransformNull(): void
     {
         $transformer = $this->createTransformer();
         static::assertNull($transformer->transform(null));
     }
 
-    public function testTansformEmptyArray(): void
+    public function testTransformEmptyArray(): void
     {
         $transformer = $this->createTransformer();
         static::assertSame('', $transformer->transform([]));
     }
 
-    public function testTansformExceptionOnInvalidString(): void
+    public function testTransformExceptionOnInvalidString(): void
     {
         $this->expectException(TransformationFailedException::class);
         $this->expectExceptionMessage('Expected an array or Traversable.');
@@ -76,7 +76,7 @@ class ProductOptionValuesToStringTransformerTest extends TestCase
         $transformer->transform('   ');
     }
 
-    public function testTansformExceptionOnInvalidArray(): void
+    public function testTransformExceptionOnInvalidArray(): void
     {
         $this->expectException(\TypeError::class);
 
