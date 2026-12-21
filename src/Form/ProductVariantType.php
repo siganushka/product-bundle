@@ -53,12 +53,10 @@ class ProductVariantType extends AbstractType
 
             if (\count($data->getOptionValues())) {
                 $this->addCombinedFields($event->getForm(), $options['label']);
-
-                return;
+            } else {
+                // Variants without option values have no enable switch, so they are always enabled.
+                $data->setEnabled(true);
             }
-
-            // Variants without option values have no enable switch, so they are always enabled.
-            $data->setEnabled(true);
         });
     }
 

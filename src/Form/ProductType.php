@@ -6,6 +6,7 @@ namespace Siganushka\ProductBundle\Form;
 
 use Siganushka\MediaBundle\Form\Type\MediaType;
 use Siganushka\ProductBundle\Entity\AbstractProduct;
+use Siganushka\ProductBundle\Entity\AbstractProductVariant;
 use Siganushka\ProductBundle\Form\Type\ProductOptionCollectionType;
 use Siganushka\ProductBundle\Form\Type\ProductVariantCollectionType;
 use Siganushka\ProductBundle\Model\ProductVariantChoiceGenerator;
@@ -87,9 +88,7 @@ class ProductType extends AbstractType
 
             // Materialized variants are unconfigured by default, but the rows rendered
             // by this form must default to enabled so users only have to fill in the price.
-            foreach ($added as $variant) {
-                $variant->setEnabled(true);
-            }
+            array_walk($added, static fn (AbstractProductVariant $item) => $item->setEnabled(true));
         });
 
         $builder->get('variants')->addEventListener(FormEvents::PRE_SUBMIT, static function (FormEvent $event): void {
@@ -100,7 +99,7 @@ class ProductType extends AbstractType
             $options = $event->getForm()->getParent()?->get('options')->getData();
             if (is_iterable($options)) {
                 $choices = ProductVariantChoiceGenerator::generate($options);
-                foreach ($data as $key => $value) {
+                foreach (array_keys($data) as $key) {
                     if (!\array_key_exists($key, $choices)) {
                         unset($data[$key]);
                     }

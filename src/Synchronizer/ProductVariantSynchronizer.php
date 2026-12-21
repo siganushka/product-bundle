@@ -72,9 +72,7 @@ class ProductVariantSynchronizer
         }
 
         // Whatever is left no longer matches any combination.
-        foreach ($existing as $variant) {
-            $variant->setProduct(null);
-        }
+        array_walk($existing, static fn (AbstractProductVariant $item) => $item->setProduct(null));
 
         return [$added, array_values($existing)];
     }
