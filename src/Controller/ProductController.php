@@ -25,7 +25,9 @@ class ProductController extends AbstractController
     public function getCollection(PaginatorInterface $paginator, PageQueryDto $page, #[MapQueryString] ProductQueryDto $dto): Response
     {
         $qb = $this->repository->createQueryBuilderFromDto('p', $dto);
-        $pagination = $paginator->paginate($qb, $page->page, $page->size);
+        $query = $this->repository->prepareQuery($qb->getQuery());
+
+        $pagination = $paginator->paginate($query, $page->page, $page->size);
 
         return $this->json($pagination, context: [
             'groups' => ['product.collection'],

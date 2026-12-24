@@ -6,6 +6,7 @@ namespace Siganushka\ProductBundle\Tests\Repository;
 
 use Doctrine\ORM\EntityManagerInterface;
 use Doctrine\ORM\Mapping\ClassMetadata;
+use Doctrine\ORM\Query;
 use Doctrine\ORM\QueryBuilder;
 use Doctrine\Persistence\ManagerRegistry;
 use PHPUnit\Framework\TestCase;
@@ -40,6 +41,28 @@ class ProductRepositoryTest extends TestCase
         static::assertStringContainsString('p.highestPrice <=', $dql);
         static::assertStringContainsString('p.createdAt >=', $dql);
         static::assertStringContainsString('p.createdAt <=', $dql);
+    }
+
+    public function testPrepareQueryAppliesDefaultFetchModes(): void
+    {
+        $query = $this->createMock(Query::class);
+        $fetchModes = [];
+        $query->expects(static::exactly(2))
+            ->method('setFetchMode')
+            ->willReturnCallback(static function (string $class, string $field, int $fetchMode) use (&$fetchModes, $query): Query {
+                $fetchModes[] = [$class, $field, $fetchMode];
+
+                return $query;
+            })
+        ;
+
+        $repository = $this->createRepository();
+
+        static::assertSame($query, $repository->prepareQuery($query));
+        static::assertSame([
+            [TestProduct::class, 'options', ClassMetadata::FETCH_EAGER],
+            [TestProduct::class, 'variants', ClassMetadata::FETCH_EAGER],
+        ], $fetchModes);
     }
 
     /**

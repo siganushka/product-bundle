@@ -5,6 +5,7 @@ declare(strict_types=1);
 namespace Siganushka\ProductBundle\Tests\Controller;
 
 use Doctrine\ORM\EntityManagerInterface;
+use Doctrine\ORM\Query;
 use Doctrine\ORM\QueryBuilder;
 use Knp\Component\Pager\Pagination\PaginationInterface;
 use Knp\Component\Pager\PaginatorInterface;
@@ -28,6 +29,7 @@ class ProductControllerTest extends TestCase
     public function testGetCollection(): void
     {
         $dto = new ProductQueryDto(name: 'Shirt');
+        $query = $this->createMock(Query::class);
         $qb = $this->createMock(QueryBuilder::class);
         $pagination = $this->createMock(PaginationInterface::class);
 
@@ -37,11 +39,18 @@ class ProductControllerTest extends TestCase
             ->with('p', $dto)
             ->willReturn($qb)
         ;
+        $repository->expects(static::once())
+            ->method('prepareQuery')
+            ->with($query)
+            ->willReturn($query)
+        ;
+
+        $qb->expects(static::once())->method('getQuery')->willReturn($query);
 
         $paginator = $this->createMock(PaginatorInterface::class);
         $paginator->expects(static::once())
             ->method('paginate')
-            ->with($qb, 2, 20)
+            ->with($query, 2, 20)
             ->willReturn($pagination)
         ;
 

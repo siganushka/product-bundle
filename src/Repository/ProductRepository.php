@@ -4,6 +4,8 @@ declare(strict_types=1);
 
 namespace Siganushka\ProductBundle\Repository;
 
+use Doctrine\ORM\Mapping\ClassMetadata;
+use Doctrine\ORM\Query;
 use Doctrine\ORM\QueryBuilder;
 use Siganushka\GenericBundle\Repository\GenericEntityRepository;
 use Siganushka\ProductBundle\Dto\ProductQueryDto;
@@ -24,5 +26,14 @@ class ProductRepository extends GenericEntityRepository
         $qb->addCriteria($criteria);
 
         return $qb;
+    }
+
+    #[\Override]
+    public function prepareQuery(Query $query): Query
+    {
+        $query->setFetchMode($this->getClassName(), 'options', ClassMetadata::FETCH_EAGER);
+        $query->setFetchMode($this->getClassName(), 'variants', ClassMetadata::FETCH_EAGER);
+
+        return $query;
     }
 }
