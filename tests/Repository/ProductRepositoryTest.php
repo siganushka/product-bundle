@@ -47,7 +47,7 @@ class ProductRepositoryTest extends TestCase
     {
         $query = $this->createMock(Query::class);
         $fetchModes = [];
-        $query->expects(static::exactly(2))
+        $query->expects(static::exactly(3))
             ->method('setFetchMode')
             ->willReturnCallback(static function (string $class, string $field, int $fetchMode) use (&$fetchModes, $query): Query {
                 $fetchModes[] = [$class, $field, $fetchMode];
@@ -60,6 +60,7 @@ class ProductRepositoryTest extends TestCase
 
         static::assertSame($query, $repository->prepareQuery($query));
         static::assertSame([
+            [TestProduct::class, 'img', ClassMetadata::FETCH_EAGER],
             [TestProduct::class, 'options', ClassMetadata::FETCH_EAGER],
             [TestProduct::class, 'variants', ClassMetadata::FETCH_EAGER],
         ], $fetchModes);

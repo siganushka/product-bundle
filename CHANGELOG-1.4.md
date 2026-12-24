@@ -4,7 +4,7 @@
 
 ### 新增
 
-- `ProductRepository::prepareQuery()`，为商品列表声明 `options`、`variants` 的默认 eager 加载策略，避免分页后逐条查询选项与变体
+- `ProductRepository::prepareQuery()`，为商品列表声明 `img`、`options`、`variants` 的默认 eager 加载策略，避免分页后逐条查询主图、选项与变体
 
 ### 变更
 

@@ -31,6 +31,7 @@ class ProductRepository extends GenericEntityRepository
     #[\Override]
     public function prepareQuery(Query $query): Query
     {
+        $query->setFetchMode($this->getClassName(), 'img', ClassMetadata::FETCH_EAGER);
         $query->setFetchMode($this->getClassName(), 'options', ClassMetadata::FETCH_EAGER);
         $query->setFetchMode($this->getClassName(), 'variants', ClassMetadata::FETCH_EAGER);
 
