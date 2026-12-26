@@ -35,7 +35,7 @@ class ProductControllerTest extends TestCase
 
         $repository = $this->createMock(ProductRepository::class);
         $repository->expects(static::once())
-            ->method('createQueryBuilderFromDto')
+            ->method('createQueryBuilderWithQueryDto')
             ->with('p', $dto)
             ->willReturn($qb)
         ;

@@ -18,14 +18,12 @@ use Siganushka\ProductBundle\Entity\AbstractProduct;
  */
 class ProductRepository extends GenericEntityRepository
 {
+    /**
+     * @deprecated since 1.4, use createQueryBuilderWithQueryDto() instead.
+     */
     public function createQueryBuilderFromDto(string $alias, ProductQueryDto $dto): QueryBuilder
     {
-        $criteria = self::createCriteriaFromDto($dto);
-
-        $qb = $this->createQueryBuilderWithOrderBy($alias);
-        $qb->addCriteria($criteria);
-
-        return $qb;
+        return $this->createQueryBuilderWithQueryDto($alias, $dto);
     }
 
     #[\Override]
